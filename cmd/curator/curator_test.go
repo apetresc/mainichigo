@@ -8,7 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/apetresc/mainichigo/games"
 	"github.com/apetresc/mainichigo/internal/feed"
+	"github.com/apetresc/mainichigo/internal/goban"
 	"github.com/apetresc/mainichigo/internal/theme"
 )
 
@@ -199,6 +201,67 @@ func TestPages(t *testing.T) {
 	for _, want := range []string{"https://example.org/feed.xml", "https://example.org/src/releases", current(c.days(now, 0), now).Players} {
 		if !bytes.Contains(page, []byte(want)) {
 			t.Errorf("the page does not mention %s", want)
+		}
+	}
+}
+
+func TestRepeats(t *testing.T) {
+	inCopy(t)
+	c, err := load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Another copy of a reserve game, under other names and cut short.
+	old := c.Reserve[0]
+	cut := *old.Go
+	cut.Info.Black, cut.Moves = "Somebody", cut.Moves[:100]
+	if err := os.WriteFile("again.sgf", []byte(cut.SGF()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := add([]string{"-day", "2026-03-02", "again.sgf"}); err == nil || !strings.Contains(err.Error(), old.Name) {
+		t.Errorf("a game from the reserve: %v", err)
+	}
+	if err := add([]string{"-day", "2026-03-02", "-repeat", "again.sgf"}); err != nil {
+		t.Errorf("a repeat on purpose: %v", err)
+	}
+
+	if err := os.WriteFile("new.sgf", []byte("(;SZ[9];B[ee];W[cc])"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := add([]string{"-day", "2026-03-03", "new.sgf"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := add([]string{"-day", "2026-03-04", "new.sgf"}); err == nil || !strings.Contains(err.Error(), "2026-03-03") {
+		t.Errorf("a game from the queue: %v", err)
+	}
+	if err := add([]string{"-day", "2026-03-03", "-replace", "-title", "Better", "new.sgf"}); err != nil {
+		t.Errorf("a new card for the same day: %v", err)
+	}
+	if err := check(nil); err != nil {
+		t.Errorf("repeats should not fail the check: %v", err)
+	}
+}
+
+func TestDoubts(t *testing.T) {
+	good := games.Card{Title: "T", Note: "N"}
+	for _, c := range []struct {
+		sgf  string
+		card games.Card
+		want string
+	}{
+		{"(;SZ[9]RE[B+R];B[ee];W[cc])", good, ""},
+		{"(;SZ[9]RE[?];B[ee];W[cc])", good, "no result"},
+		{"(;SZ[9]RE[B+R];B[ee];W[ee])", good, "move 2"},
+		{"(;SZ[9]RE[B+R];B[ee])", games.Card{Title: "T"}, "no note"},
+		// Taking a stone frees its point.
+		{"(;SZ[9]RE[B+R]AW[aa]AB[ab];B[ba];W[aa])", good, ""},
+	} {
+		g, err := goban.Load(c.sgf)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Join(doubts(g, c.card), " "); !strings.Contains(got, c.want) || (c.want == "") != (got == "") {
+			t.Errorf("%s: %q, want %q", c.sgf, got, c.want)
 		}
 	}
 }

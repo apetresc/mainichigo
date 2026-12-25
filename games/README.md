@@ -42,11 +42,20 @@ The site and feed are rebuilt on every push and once a day. A picked game is in 
 
 **Publish a game by 10:00 UTC the day before.** That is when its day begins in the first time zone. If you are later than that, people whose day has begun see a game from `reserve/` and switch to yours within about an hour. That works until the day begins in UTC. After that, whatever people have is what they keep.
 
-An agent can pick the games. [AGENTS.md](AGENTS.md) tells it how.
-
 GitHub stops scheduled builds after 60 days without activity in a repository, and mails you first. If that happens, copies of the program fall back to the same reserve games they would have been sent.
 
 Adding a game to `reserve/` changes which game each unpicked day gets, and older copies of the program will not know about it.
+
+## Let an agent pick
+
+[AGENTS.md](AGENTS.md) tells an agent how to pick a game a day. Any agent will do that can run commands, search the web and start on a schedule. To set one up:
+
+1. Give it a GitHub account of its own, and add that as a collaborator. The checks let you change anything, so an agent that uses your account has no limits.
+2. Sign in to that account and make a classic token with the `public_repo` scope and **not** `workflow`. A fine-grained token does not work for a collaborator. Give it to the agent as `GH_TOKEN`, and run `gh auth setup-git` once so that `git push` uses it too.
+3. Set `git config user.name` and `user.email` where the agent runs.
+4. Start it every day at 09:00 UTC with something like: *Follow games/AGENTS.md in this repository to pick tomorrow's game, and report what you did.* Name the file, since many agents only look for instructions at the top of a repository.
+
+In a fork, also allow auto-merge, and add a ruleset for the default branch that requires a pull request and the checks `games` and `queue-only`.
 
 ## Your own feed
 
