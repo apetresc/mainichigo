@@ -42,6 +42,8 @@ The site and feed are rebuilt on every push and once a day. A picked game is in 
 
 **Publish a game by 10:00 UTC the day before.** That is when its day begins in the first time zone. If you are later than that, people whose day has begun see a game from `reserve/` and switch to yours within about an hour. That works until the day begins in UTC. After that, whatever people have is what they keep.
 
+An agent can pick the games. [AGENTS.md](AGENTS.md) tells it how.
+
 GitHub stops scheduled builds after 60 days without activity in a repository, and mails you first. If that happens, copies of the program fall back to the same reserve games they would have been sent.
 
 Adding a game to `reserve/` changes which game each unpicked day gets, and older copies of the program will not know about it.
