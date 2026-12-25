@@ -82,6 +82,10 @@ func detect(env func(string) string) (string, error) {
 			return "kde", nil
 		case "xfce":
 			return "xfce", nil
+		case "lxde":
+			return "lxde", nil
+		case "lxqt":
+			return "lxqt", nil
 		}
 	}
 	switch {

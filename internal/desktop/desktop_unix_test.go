@@ -4,6 +4,7 @@ package desktop
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -22,6 +23,8 @@ func TestDesktopsAreAskedCorrectly(t *testing.T) {
 	for name, script := range map[string]string{
 		"gsettings":                   `echo "gsettings $*" >> "$LOG"`,
 		"plasma-apply-wallpaperimage": `echo "plasma $*" >> "$LOG"`,
+		"pcmanfm":                     `echo "pcmanfm $*" >> "$LOG"`,
+		"pcmanfm-qt":                  `echo "pcmanfm-qt $*" >> "$LOG"`,
 		"xfconf-query": `case "$*" in
 *-l) printf '/backdrop/screen0/monitoreDP-1/workspace0/last-image\n/backdrop/screen0/monitoreDP-1/workspace0/image-style\n' ;;
 *) echo "xfconf $*" >> "$LOG" ;;
@@ -34,9 +37,9 @@ esac`,
 	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
 	t.Setenv("LOG", log)
 	cache := filepath.Join(dir, "a b")
-	if err := os.Mkdir(cache, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	up := desktopDrawnBy
+	defer func() { desktopDrawnBy = up }()
+	desktopDrawnBy = func(string) error { return nil }
 	for name, lines := range map[string][]string{
 		"gnome": {
 			"gsettings set org.gnome.desktop.background picture-options zoom",
@@ -53,8 +56,14 @@ esac`,
 		},
 		"kde":  {"plasma " + dir + "/a b/wallpaper-b.png"},
 		"xfce": {"xfconf -c xfce4-desktop -p /backdrop/screen0/monitoreDP-1/workspace0/last-image -s " + dir + "/a b/wallpaper-b.png"},
+		"lxde": {"pcmanfm --set-wallpaper " + dir + "/a b/wallpaper-b.png --wallpaper-mode=crop"},
+		"lxqt": {"pcmanfm-qt --set-wallpaper " + dir + "/a b/wallpaper-b.png --wallpaper-mode=zoom"},
 	} {
 		os.Remove(log)
+		os.RemoveAll(cache) // the names depend on what is there
+		if err := os.Mkdir(cache, 0o755); err != nil {
+			t.Fatal(err)
+		}
 		b, err := methods[name](Options{CacheDir: cache, Log: t.Logf})
 		if err != nil {
 			t.Fatal(err)
@@ -67,6 +76,109 @@ esac`,
 		if want := strings.Join(lines, "\n") + "\n"; string(got) != want {
 			t.Errorf("%s was asked:\n%swant:\n%s", name, got, want)
 		}
+	}
+}
+
+// Neither file manager may be asked while it is not drawing the desktop.
+func TestPcmanfmIsLeftAloneWithoutADesktop(t *testing.T) {
+	dir := t.TempDir()
+	ran := filepath.Join(dir, "ran")
+	for _, name := range []string{"pcmanfm", "pcmanfm-qt"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\ntouch "+ran+"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
+	up := desktopDrawnBy
+	defer func() { desktopDrawnBy = up }()
+	desktopDrawnBy = func(string) error { return errors.New("not yet") }
+	for _, name := range []string{"lxde", "lxqt"} {
+		b, err := methods[name](Options{CacheDir: dir, Log: t.Logf})
+		if err != nil {
+			t.Fatal(err)
+		}
+		b.(*fileBackend).size = func() (int, int, error) { return 64, 40, nil }
+		if err := b.Show(t.Context(), frame(t, "classic", 1), 0); err == nil {
+			t.Errorf("%s: the missing desktop was not reported", name)
+		}
+		if _, err := os.Stat(ran); err == nil {
+			t.Errorf("%s: the program was run anyway", name)
+		}
+	}
+}
+
+// TestPcmanfm runs the real file managers of LXDE and LXQt on an X server that
+// has no screen, though not the rest of those desktops. It needs Xvfb,
+// openbox, dbus-daemon, pcmanfm, pcmanfm-qt and ImageMagick, so it only
+// runs when asked: MAINICHIGO_DESKTOP=1.
+func TestPcmanfm(t *testing.T) {
+	if os.Getenv("MAINICHIGO_DESKTOP") == "" {
+		t.Skip("set MAINICHIGO_DESKTOP=1 to run this")
+	}
+	for i, c := range []struct{ method, program, profile string }{
+		{"lxde", "pcmanfm", "LXDE"},
+		{"lxqt", "pcmanfm-qt", "lxqt"},
+	} {
+		t.Run(c.method, func(t *testing.T) {
+			dir := t.TempDir()
+			for _, k := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"} {
+				d := filepath.Join(dir, k)
+				if err := os.Mkdir(d, 0o700); err != nil {
+					t.Fatal(err)
+				}
+				t.Setenv(k, d)
+			}
+			t.Setenv("WAYLAND_DISPLAY", "")
+			t.Setenv("DISPLAY", fmt.Sprintf(":%d", 90+i))
+			start := func(name string, args ...string) {
+				cmd := exec.Command(name, args...)
+				if err := cmd.Start(); err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
+			}
+			start("Xvfb", os.Getenv("DISPLAY"), "-screen", "0", "640x400x24")
+			eventually(t, "Xvfb starts", func() bool { _, _, err := xScreen(); return err == nil })
+			start("openbox")
+
+			// The requests must reach the same bus as the desktop.
+			bus := "unix:path=" + filepath.Join(dir, "bus")
+			t.Setenv("DBUS_SESSION_BUS_ADDRESS", bus)
+			start("dbus-daemon", "--session", "--nofork", "--address="+bus)
+			eventually(t, "the bus starts", func() bool { _, err := os.Stat(filepath.Join(dir, "bus")); return err == nil })
+
+			open := func() Backend {
+				b, err := methods[c.method](Options{CacheDir: dir, Log: t.Logf})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return b
+			}
+			b := open()
+			if err := b.Show(t.Context(), frame(t, "classic", 0), 0); err == nil {
+				t.Error("nothing was said about the missing desktop")
+			}
+			start(c.program, "--desktop", "--profile="+c.profile)
+			eventually(t, "the desktop is up", func() bool { return desktopDrawnBy(c.program) == nil })
+
+			shot := filepath.Join(dir, "shot.png")
+			for j, style := range []string{"classic", "ink", "relief", "classic"} {
+				if j > 0 {
+					b = open() // as after a restart
+				}
+				f := frame(t, style, j)
+				if err := b.Show(t.Context(), f, 0); err != nil {
+					t.Fatal(err)
+				}
+				eventually(t, fmt.Sprintf("picture %d appears", j), func() bool {
+					if out, err := exec.Command("import", "-window", "root", shot).CombinedOutput(); err != nil {
+						t.Logf("import: %v: %s", err, out)
+						return false
+					}
+					return bytes.Equal(readPNG(t, shot).Pix, want(f, 640, 400))
+				})
+			}
+		})
 	}
 }
 
