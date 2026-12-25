@@ -1,0 +1,31 @@
+# Publishes the web site and the feed. The feed always reaches two days ahead,
+# so a build that runs late, or fails once, does no harm.
+name: Site
+on:
+  push:
+    branches: [master, main]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - run: go run ./cmd/curator build -o public
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: public }
+      - id: deploy
+        uses: actions/deploy-pages@v5

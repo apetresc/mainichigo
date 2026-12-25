@@ -1,0 +1,19 @@
+# Push a tag like v1.1.0 to publish a release. Stay below v2: from there on, Go
+# wants the module path to change, and "go install ...@latest" would miss it.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - run: go test ./...
+      - run: scripts/package.sh "$GITHUB_REF_NAME"
+      - run: gh release create "$GITHUB_REF_NAME" --generate-notes dist/*
+        env: { GH_TOKEN: "${{ github.token }}" }
