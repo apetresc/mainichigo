@@ -109,3 +109,4 @@ To add a style, write a `render.Style` and add it to the list in `internal/rende
 The classic style is adapted from [kqr](https://github.com/kqr)'s [sketch](https://github.com/kqr/gists/blob/master/algorithms/proceduralgeneration/goboard.pde), which started all this. Most of the built-in records come from [Andries Brouwer's collection](https://homepages.cwi.nl/~aeb/go/games/).
 
 Mainichigo is free software under the [GPL, version 3](LICENSE). See [NOTICE](NOTICE) for the parts by others.
+
