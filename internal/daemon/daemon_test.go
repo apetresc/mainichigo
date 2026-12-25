@@ -2,8 +2,12 @@ package daemon
 
 import (
 	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -90,6 +94,48 @@ func TestADay(t *testing.T) {
 			t.Errorf("move %d did not fade in", i)
 		}
 	}
+}
+
+// While the feed has nothing for today, the daemon shows a stand-in and keeps
+// asking, at least once an hour. When a game turns up it takes over, for good.
+func TestLatePickReplacesTheStandIn(t *testing.T) {
+	const tooEarly = 7
+	var asked atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		item := func(day, sgf string) string {
+			return "<item><title>" + day + "</title><go:day>" + day + "</go:day><go:sgf>" + sgf + "</go:sgf></item>"
+		}
+		items := item("2026-12-24", "(;SZ[13];B[aa])")
+		if asked.Add(1) > tooEarly {
+			items += item("2026-12-25", "(;SZ[9];B[aa];W[bb])")
+		}
+		fmt.Fprint(w, `<rss version="2.0" xmlns:go="https://apetresc.github.io/mainichigo/ns/1"><channel>`+items+`</channel></rss>`)
+	}))
+	defer srv.Close()
+	c := config.Default()
+	c.Sources = []config.Source{{Type: "feed", URL: srv.URL}}
+	day := time.Date(2026, 12, 25, 0, 0, 0, 0, time.UTC)
+	got := simulate(t, c, day, day.Add(20*time.Hour))
+
+	if size := got.frames[0].Pos.Size; size != 19 {
+		t.Errorf("the stand-in is played on a board of %d", size)
+	}
+	var switched time.Duration
+	for i, f := range got.frames {
+		switch {
+		case f.Pos.Size == 9 && switched == 0:
+			switched = got.times[i].Sub(day)
+		case f.Pos.Size != 9 && switched != 0:
+			t.Fatal("the stand-in came back")
+		}
+	}
+	if switched == 0 || switched > tooEarly*time.Hour {
+		t.Errorf("the pick took over after %v", switched)
+	}
+	if n := asked.Load(); n != tooEarly+1 {
+		t.Errorf("the feed was read %d times, want %d", n, tooEarly+1)
+	}
+	t.Logf("switched after %v", switched)
 }
 
 func TestMidnightStartsAgain(t *testing.T) {

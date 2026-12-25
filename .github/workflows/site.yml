@@ -1,5 +1,6 @@
-# Publishes the web site and the feed. The feed always reaches two days ahead,
-# so a build that runs late, or fails once, does no harm.
+# Publishes the web site and the feed. The daily build is for days when nobody
+# picked a game. If it runs late, or fails once, the desktop program shows the
+# same stand-in by itself.
 name: Site
 on:
   push:

@@ -38,7 +38,9 @@ To move or drop a game, rename or delete its files.
 
 ## When it goes out
 
-The site and feed are rebuilt on every push and once a day. The feed reaches two days ahead so that every time zone, and every computer that is offline at midnight, has its game in time. **Queue a game at least two days ahead**, because some readers may already have fetched whatever was there before.
+The site and feed are rebuilt on every push and once a day. A picked game is in the feed from two days before its day.
+
+**Publish a game by 10:00 UTC the day before.** That is when its day begins in the first time zone. If you are later than that, people whose day has begun see a game from `reserve/` and switch to yours within about an hour. That works until the day begins in UTC. After that, whatever people have is what they keep.
 
 GitHub stops scheduled builds after 60 days without activity in a repository, and mails you first. If that happens, copies of the program fall back to the same reserve games they would have been sent.
 

@@ -32,6 +32,10 @@ const (
 	// recentDays is how long unpicked days stay listed, and how far back the
 	// feed goes.
 	recentDays = 14
+
+	// headStart is how long before midnight UTC a day begins where it begins
+	// first. A game published by then reaches everyone in time.
+	headStart = 14 * time.Hour
 )
 
 // day is what the web page needs to know about one day.
@@ -176,7 +180,14 @@ func (c *collection) writeFeed(path string, list []day, now time.Time) error {
 	site := c.About.Site
 	var entries []feed.Entry
 	oldest := now.AddDate(0, 0, -recentDays).Format(feed.DayFormat)
+	today := now.UTC().Format(feed.DayFormat)
 	for _, d := range list {
+		// Whatever the feed says about a day is final for those who have read
+		// it. Until the day itself, leave out games that nobody picked: the
+		// desktop shows the same ones meanwhile, but keeps asking.
+		if !d.Picked && d.Day > today {
+			continue
+		}
 		if d.Day < oldest {
 			break
 		}
@@ -194,7 +205,7 @@ func (c *collection) writeFeed(path string, list []day, now time.Time) error {
 		// When the day begins, where it begins first. Coming days are in the
 		// feed early, but readers distrust dates in the future.
 		d, _ := time.Parse(feed.DayFormat, e.Day)
-		if t := d.Add(-14 * time.Hour); t.Before(now) {
+		if t := d.Add(-headStart); t.Before(now) {
 			return t
 		}
 		return now

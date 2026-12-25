@@ -262,8 +262,21 @@ func add(args []string) error {
 	if title == "" {
 		title = g.Info.Title()
 	}
-	fmt.Printf("%s: %s, %d moves\n%s.sgf\n", d.Format("Monday 2 January 2006"), title, len(g.Moves), base)
+	fmt.Printf("%s: %s, %d moves\n%s.sgf\n%s\n", d.Format("Monday 2 January 2006"), title, len(g.Moves), base, deadline(d, time.Now()))
 	return nil
+}
+
+// deadline says how soon the game for a day has to be published.
+func deadline(day, now time.Time) string {
+	begins := day.Add(-headStart)
+	switch {
+	case now.Before(begins):
+		return "Publish it by " + begins.Format("Monday 15:04") + " UTC, when that day begins in the first time zone."
+	case now.Before(day):
+		return "That day has begun in some time zones. People there will switch to this game within about an hour of it being published."
+	default:
+		return "That day has begun, so people who already have a game for it will keep that one."
+	}
 }
 
 // cardText lays a card out the way a person would, note and all.

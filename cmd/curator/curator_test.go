@@ -111,6 +111,59 @@ func TestFeedCoversEveryone(t *testing.T) {
 	}
 }
 
+// A game nobody picked must not get into the feed before its day. Anyone who
+// read it there would stick with it, and miss a game that is picked late.
+func TestLatePickStillCounts(t *testing.T) {
+	inCopy(t)
+	now := time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC)
+	published := func() map[string]string {
+		t.Helper()
+		c, err := load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := c.writeFeed("feed.xml", c.days(now, 0), now); err != nil {
+			t.Fatal(err)
+		}
+		data, err := os.ReadFile("feed.xml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		entries, err := feed.Parse(bytes.NewReader(data), c.About.Site)
+		if err != nil {
+			t.Fatal(err)
+		}
+		titles := map[string]string{}
+		for _, e := range entries {
+			titles[e.Day] = e.Title
+		}
+		return titles
+	}
+
+	before := published()
+	if before["2026-03-01"] == "" || before["2026-03-02"] != "" || before["2026-03-03"] != "" {
+		t.Errorf("with nothing picked, the feed has %v", before)
+	}
+	if err := os.WriteFile("late.sgf", []byte("(;SZ[9];B[ee])"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := add([]string{"-day", "2026-03-02", "-title", "Late", "late.sgf"}); err != nil {
+		t.Fatal(err)
+	}
+	if after := published(); after["2026-03-02"] != "Late" || after["2026-03-03"] != "" {
+		t.Errorf("with one day picked, the feed has %v", after)
+	}
+}
+
+func TestDeadline(t *testing.T) {
+	day := time.Date(2026, 12, 27, 0, 0, 0, 0, time.UTC)
+	for hours, want := range map[int]string{-15: "Saturday 10:00 UTC", -13: "will switch", 1: "will keep"} {
+		if got := deadline(day, day.Add(time.Duration(hours)*time.Hour)); !strings.Contains(got, want) {
+			t.Errorf("%d hours from midnight: %q", hours, got)
+		}
+	}
+}
+
 func TestMistakesAreNamed(t *testing.T) {
 	inCopy(t)
 	for name, text := range map[string]string{
