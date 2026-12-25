@@ -43,6 +43,7 @@ func resolve(t testing.TB, st *Style, set map[string]any) Values {
 // variants are settings that exercise the interesting paths of each style.
 var variants = map[string][]map[string]any{
 	"classic": {nil, {"shadow": 1.0, "night_color": "#102030", "size": 0.9}},
+	"kaya":    {nil, {"tilt": 0.0, "light": "window"}, {"tilt": 60.0, "size": 2.0, "x": 0.1, "light": "plain"}},
 }
 
 func each(t *testing.T, f func(t *testing.T, st *Style, v Values)) {
@@ -232,4 +233,32 @@ func TestCanvasMatchesFreshDrawing(t *testing.T) {
 			}
 		}
 	})
+}
+
+// However far it tilts, a board has as much floor above it as below.
+func TestKayaIsCentred(t *testing.T) {
+	const w, h = 480, 320
+	for _, tilt := range []float64{0, 20, 38, 65} {
+		v, errs := kaya.Resolve(map[string]any{"size": 0.8, "tilt": tilt, "floor": "#000000", "light": "plain", "grain": 0.0, "vignette": 0.0})
+		if errs != nil {
+			t.Fatal(errs)
+		}
+		g, err := goban.Load("(;SZ[19];B[aa])")
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := NewCanvas(w, h, RGBA)
+		c.Update(Frame{Pos: g.At(0), Light: sky.Studio, Style: kaya, Values: v})
+		wood := func(y int) bool { return c.Pix[y*c.Stride+w/2*4] > 8 }
+		above, below := 0, 0
+		for above < h && !wood(above) {
+			above++
+		}
+		for below < h && !wood(h-1-below) {
+			below++
+		}
+		if above == 0 || above == h || above-below > 1 || below-above > 1 {
+			t.Errorf("tilt %v: %d rows of floor above the board, %d below", tilt, above, below)
+		}
+	}
 }
