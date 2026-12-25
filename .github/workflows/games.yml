@@ -1,0 +1,19 @@
+# Makes sure that every queued game loads and that the site still builds. A pull
+# request cannot be merged into master without this, and it runs on every one,
+# since a required check that is skipped would hold the merge up for ever.
+name: Games
+on:
+  pull_request:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  games:
+    name: games
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - run: go run ./cmd/curator check
+      - run: go run ./cmd/curator build -o public
