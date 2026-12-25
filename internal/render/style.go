@@ -162,7 +162,7 @@ func (st *Style) Resolve(layers ...map[string]any) (Values, []error) {
 }
 
 // Styles lists every built-in style, the default first.
-var Styles = []*Style{classic, kaya, ink}
+var Styles = []*Style{classic, kaya, ink, relief}
 
 // Find returns a style by name.
 func Find(name string) (*Style, error) {
