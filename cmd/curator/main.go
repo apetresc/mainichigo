@@ -11,11 +11,13 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -122,6 +124,7 @@ func today() time.Time {
 func list(args []string) error {
 	fs := flag.NewFlagSet("list", flag.ContinueOnError)
 	days := fs.Int("days", 10, "how many days to show")
+	past := fs.Int("past", 0, "also show the games picked for this many days before today")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -135,8 +138,11 @@ func list(args []string) error {
 			end = d.AddDate(0, 0, 1)
 		}
 	}
-	for d := today(); d.Before(end); d = d.AddDate(0, 0, 1) {
+	for d := today().AddDate(0, 0, -*past); d.Before(end); d = d.AddDate(0, 0, 1) {
 		g, picked := c.on(d)
+		if !picked && d.Before(today()) {
+			continue
+		}
 		mark := "        "
 		if picked {
 			mark = "picked  "
@@ -145,10 +151,19 @@ func list(args []string) error {
 		if style == "" {
 			style = "-"
 		}
-		fmt.Printf("%s  %s%-8s %4d moves  %s\n", d.Format("Mon 2006-01-02"), mark, style, len(g.Go.Moves), g.Title())
+		fmt.Printf("%s  %s%-8s %4d moves  %s\n", d.Format("Mon 2006-01-02"), mark, style, len(g.Go.Moves), label(g))
 	}
 	fmt.Println("\nDays without \"picked\" fall back to games/reserve.")
 	return nil
+}
+
+// label is a game's title, and who played it if the title does not say.
+func label(g *games.Game) string {
+	title, players := g.Title(), g.Go.Info.Title()
+	if title == players {
+		return title
+	}
+	return title + " (" + players + ")"
 }
 
 func check([]string) error {
@@ -157,6 +172,12 @@ func check([]string) error {
 		return err
 	}
 	fmt.Printf("%d queued and %d reserve games are fine.\n", len(c.Queue), len(c.Reserve))
+	// The owner may repeat a game on purpose, so this is no reason to fail.
+	for _, day := range slices.Sorted(maps.Keys(c.Queue)) {
+		if where := c.repeated(c.Queue[day].Go, day); where != "" {
+			fmt.Printf("Note: the game for %s is also %s.\n", day, where)
+		}
+	}
 	return nil
 }
 
@@ -166,6 +187,7 @@ func add(args []string) error {
 	fs := flag.NewFlagSet("add", flag.ContinueOnError)
 	day := fs.String("day", "", "the day it is for, like 2026-12-25 (default: the next free one, from tomorrow)")
 	replace := fs.Bool("replace", false, "take the place of a game already queued for that day")
+	repeat := fs.Bool("repeat", false, "allow a game that is already in the queue or in reserve")
 	raw := fs.Bool("raw", false, "keep the file as it is, with its comments and variations")
 	var card games.Card
 	fs.StringVar(&card.Title, "title", "", "title (default: the players)")
@@ -237,6 +259,9 @@ func add(args []string) error {
 	if old := c.Queue[*day]; old != nil && !*replace {
 		return fmt.Errorf("%s already has %q; use -replace to change it", *day, old.Title())
 	}
+	if where := c.repeated(g, *day); where != "" && !*repeat {
+		return fmt.Errorf("this game is already %s; pick another, or use -repeat", where)
+	}
 	if *raw {
 		if !strings.HasSuffix(string(data), "\n") {
 			data = append(data, '\n')
@@ -263,7 +288,79 @@ func add(args []string) error {
 		title = g.Info.Title()
 	}
 	fmt.Printf("%s: %s, %d moves\n%s.sgf\n%s\n", d.Format("Monday 2 January 2006"), title, len(g.Moves), base, deadline(d, time.Now()))
+	fmt.Printf("\nThe record says:\n%s", facts(g))
+	for _, d := range doubts(g, card) {
+		fmt.Println("Look again:", d)
+	}
 	return nil
+}
+
+// repeated says where else a game is, or "" if this is its first time. A day's
+// own game does not count.
+func (c *collection) repeated(g *goban.Game, day string) string {
+	for _, d := range slices.Sorted(maps.Keys(c.Queue)) {
+		if d != day && sameGame(g, c.Queue[d].Go) {
+			return "queued for " + d
+		}
+	}
+	for _, r := range c.Reserve {
+		if sameGame(g, r.Go) {
+			return "in reserve, as " + r.Name
+		}
+	}
+	return ""
+}
+
+// sameGame compares moves, since records of one game rarely agree on names.
+// They may not agree on where it stopped either, but no two games go the same
+// way for this long.
+func sameGame(a, b *goban.Game) bool {
+	const enough = 60
+	if a.Size != b.Size || len(a.Moves) != len(b.Moves) && min(len(a.Moves), len(b.Moves)) < enough {
+		return false
+	}
+	for i := range min(len(a.Moves), len(b.Moves), enough) {
+		p, q := a.Moves[i], b.Moves[i]
+		if p.Color != q.Color || p.Pass != q.Pass || p.X != q.X || p.Y != q.Y {
+			return false
+		}
+	}
+	return true
+}
+
+// facts lists what a record says about its game, to be checked elsewhere.
+func facts(g *goban.Game) string {
+	i := g.Info
+	var b strings.Builder
+	for _, f := range [][2]string{
+		{"Black", strings.TrimSpace(i.Black + " " + i.BlackRank)}, {"White", strings.TrimSpace(i.White + " " + i.WhiteRank)},
+		{"Event", strings.TrimSpace(i.Event + " " + i.Round)}, {"Date", i.Date}, {"Result", i.Outcome()},
+	} {
+		if f[1] == "" {
+			f[1] = "(missing)"
+		}
+		fmt.Fprintf(&b, "  %-7s %s\n", f[0], f[1])
+	}
+	return b.String()
+}
+
+// doubts are signs that a record is broken or unfinished, or that its card is.
+// None is proof, so they are for whoever queues the game to judge.
+func doubts(g *goban.Game, card games.Card) []string {
+	var out []string
+	if g.Info.Outcome() == "" {
+		out = append(out, "there is no result, so the game may not be over.")
+	}
+	for n, m := range g.Moves {
+		if !m.Pass && g.At(n).At(m.X, m.Y) != goban.Empty {
+			out = append(out, fmt.Sprintf("move %d is on top of another stone, so the record is probably wrong.", n+1))
+			break
+		}
+	}
+	if card.Title == "" || strings.TrimSpace(card.Note) == "" {
+		out = append(out, "it has no title or no note.")
+	}
+	return out
 }
 
 // deadline says how soon the game for a day has to be published.
