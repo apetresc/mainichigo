@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" data-build="{{.Build}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mainichigo: a game of Go that takes all day</title>
+<meta name="description" content="A wallpaper that plays out one game of Go a day, stone by stone. For Linux, macOS and Windows.">
+<meta property="og:title" content="Mainichigo">
+<meta property="og:description" content="A wallpaper that plays out one game of Go a day, stone by stone.">
+<meta property="og:image" content="{{.About.Site}}card.jpg">
+<meta property="og:url" content="{{.About.Site}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#5d4b05">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Mainichigo, a game a day" href="feed.xml">
+<link rel="stylesheet" href="style.css?{{.Build}}">
+<script src="app.js?{{.Build}}" type="module"></script>
+</head>
+<body>
+
+<header class="hero" id="top">
+  <canvas id="board" aria-hidden="true"></canvas>
+  <noscript><img class="still" src="card.jpg" alt=""></noscript>
+
+  <div class="intro">
+    <h1>Mainichigo</h1>
+    <p class="lede">A wallpaper that plays one game of Go a day. It starts at midnight with an empty board, and stones land while you get on with other things.</p>
+    <p class="actions"><a class="button" href="#install">Install</a> <a href="#follow">Follow the game of the day</a></p>
+  </div>
+
+  <div class="now">
+    <h2 id="title">{{.Today.Title}}</h2>
+    <p id="players">{{.Today.Players}}</p>
+    <div class="day">
+      <input id="clock" type="range" min="0" max="1439" value="720" aria-label="Time of day">
+      <div class="hours" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+    </div>
+    <p class="count"><span id="count">{{.Today.Moves}} moves</span> <button id="live" type="button" hidden>Back to now</button></p>
+  </div>
+</header>
+
+<main>
+
+<section id="game" class="story">
+  <div>
+    <h2 id="story-title">{{.Today.Title}}</h2>
+    <p class="facts" id="facts">{{.Today.Event}}{{if and .Today.Event .Today.Played}}, {{end}}{{.Today.Played}}</p>
+    <div id="note"></div>
+    <p><a id="record" href="days/{{.Today.Day}}.sgf" download>Download the record</a></p>
+  </div>
+  <div>
+    <h3>Earlier games</h3>
+    <ol class="past" id="past"></ol>
+  </div>
+</section>
+
+<section id="styles">
+  <h2>Make it yours</h2>
+  <p class="wide">Each game arrives with a look picked to suit it. Keep that, or choose your own and only take the moves. This is the real renderer, so what you see is what you get.</p>
+  <div class="studio">
+    <div class="screen"><canvas id="preview" role="img" aria-label="Preview of the chosen style"></canvas></div>
+    <form id="controls" autocomplete="off">
+      <fieldset class="pick" id="pick"><legend>Style</legend></fieldset>
+      <p id="summary"></p>
+      <div id="params"></div>
+      <button type="button" id="reset">Reset this style</button>
+    </form>
+  </div>
+  <div class="code">
+    <p>To use it, put this in your config file. <code>mainichigo config</code> says where that is.</p>
+    <pre id="toml"></pre>
+    <button type="button" class="copy" data-copy="toml">Copy</button>
+  </div>
+</section>
+
+<section id="install">
+  <h2>Install</h2>
+  <p class="wide">It is one small program with nothing else to set up. It draws for a fraction of a second when a stone lands and sleeps the rest of the time.</p>
+  <div class="tabs" role="tablist" aria-label="Operating system">
+    <button role="tab" id="tab-linux" aria-controls="linux">Linux</button>
+    <button role="tab" id="tab-macos" aria-controls="macos">macOS</button>
+    <button role="tab" id="tab-windows" aria-controls="windows">Windows</button>
+    <button role="tab" id="tab-go" aria-controls="go">With Go</button>
+  </div>
+  <div class="code" role="tabpanel" id="linux" aria-labelledby="tab-linux">
+<pre id="sh-linux">mkdir -p ~/.local/bin
+curl -L {{.About.Source}}/releases/latest/download/mainichigo-linux-$(uname -m).tar.gz |
+  tar xz -C ~/.local/bin mainichigo
+~/.local/bin/mainichigo install</pre>
+    <button type="button" class="copy" data-copy="sh-linux">Copy</button>
+    <p>Draws directly on Hyprland, Sway, river, niri and other Wayland compositors with a layer shell, and on X11 window managers such as i3. On GNOME, KDE, Cinnamon, MATE and Xfce it sets the wallpaper for you.</p>
+  </div>
+  <div class="code" role="tabpanel" id="macos" aria-labelledby="tab-macos">
+<pre id="sh-macos">mkdir -p ~/.local/bin
+curl -L {{.About.Source}}/releases/latest/download/mainichigo-macos-$(uname -m).tar.gz |
+  tar xz -C ~/.local/bin mainichigo
+~/.local/bin/mainichigo install</pre>
+    <button type="button" class="copy" data-copy="sh-macos">Copy</button>
+  </div>
+  <div class="code" role="tabpanel" id="windows" aria-labelledby="tab-windows">
+<pre id="sh-windows">$dir = "$env:LOCALAPPDATA\Mainichigo"; $zip = "$env:TEMP\mainichigo.zip"
+Invoke-WebRequest -OutFile $zip `
+  {{.About.Source}}/releases/latest/download/mainichigo-windows-x86_64.zip
+Expand-Archive -Force $zip $dir
+&amp; "$dir\mainichigo.exe" install</pre>
+    <button type="button" class="copy" data-copy="sh-windows">Copy</button>
+    <p>Run this in PowerShell.</p>
+  </div>
+  <div class="code" role="tabpanel" id="go" aria-labelledby="tab-go">
+<pre id="sh-go">go install github.com/apetresc/mainichigo/cmd/mainichigo@latest
+mainichigo install</pre>
+    <button type="button" class="copy" data-copy="sh-go">Copy</button>
+  </div>
+  <p class="wide"><code>mainichigo status</code> tells you what you are looking at. <code>mainichigo uninstall</code> stops it for good.</p>
+</section>
+
+<section id="follow">
+  <h2>A game a day, together</h2>
+  <p class="wide">There is one game for each day, and everyone who follows along watches the same one, wherever they are, on their own clock. A new install follows it already.</p>
+  <div class="code">
+    <p>It is an ordinary RSS feed with the full record inside, so it works in a feed reader too.</p>
+    <pre id="feed-url">{{.About.Site}}feed.xml</pre>
+    <button type="button" class="copy" data-copy="feed-url">Copy</button>
+  </div>
+  <p class="wide">Would you rather watch your own games? Point it at a folder of records, a player on online-go.com, any feed that links to SGF files, or a script. You can list several, and it falls back from one to the next.</p>
+</section>
+
+</main>
+
+<footer>
+  <p><a href="{{.About.Source}}">Source code</a>, under the GPL. The original look is <a href="https://github.com/kqr/gists/blob/master/algorithms/proceduralgeneration/goboard.pde">kqr's sketch</a> of a Go board. Most records come from <a href="https://homepages.cwi.nl/~aeb/go/games/">Andries Brouwer's collection</a>.</p>
+</footer>
+
+</body>
+</html>
