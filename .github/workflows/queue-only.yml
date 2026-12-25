@@ -1,9 +1,10 @@
-# Lets others fill the queue by themselves, and nothing else. This runs the
-# script that is on master, never the one in the pull request, so a pull request
-# cannot change the rules it is judged by. Do not check out its code here.
+# Lets others fill the queue by themselves, and nothing else. The script comes
+# from master, so a pull request cannot change it. It could change this file, so
+# whoever fills the queue needs a token without the "workflow" scope: GitHub then
+# refuses anything they push that touches a workflow.
 name: Queue only
 on:
-  pull_request_target:
+  pull_request:
     branches: [master]
 permissions:
   contents: read
