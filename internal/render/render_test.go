@@ -44,6 +44,7 @@ func resolve(t testing.TB, st *Style, set map[string]any) Values {
 var variants = map[string][]map[string]any{
 	"classic": {nil, {"shadow": 1.0, "night_color": "#102030", "size": 0.9}},
 	"kaya":    {nil, {"tilt": 0.0, "light": "window"}, {"tilt": 60.0, "size": 2.0, "x": 0.1, "light": "plain"}},
+	"ink":     {nil, {"paper": "#1b2233", "ink": "#e8dfc8", "y": -0.1}},
 }
 
 func each(t *testing.T, f func(t *testing.T, st *Style, v Values)) {
