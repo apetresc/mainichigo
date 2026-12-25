@@ -1,0 +1,78 @@
+# Mainichigo settings. Everything is optional: delete this file and you get the
+# game of the day in the look that was picked for it.
+#
+# Whatever you set here wins over the look that comes with a game. Changes are
+# picked up within a minute, or at once with "mainichigo reload".
+
+# How to draw the board: "classic", "kaya", "ink" or "relief".
+# Run "mainichigo styles" to see everything each one can do.
+#style = "classic"
+
+# How the game is spread over the day.
+#   "linear"                             evenly, midnight to midnight
+#   "sigmoid"                            most of it between 9:00 and 21:00
+#   "linear 09:00-18:00"                 either shape, squeezed into a window
+#   "09:00 0%, 12:00 40%, 18:00 100%"    your own schedule
+#curve = "sigmoid"
+
+# What the light does: "sun" follows the sun outside, "off" keeps it neutral,
+# and a time such as "17:30" holds it there all day.
+#light = "sun"
+
+# Where you are, for the sun: [latitude, longitude]. Guessed from your time
+# zone if you leave it out. It never leaves this computer.
+#location = [43.65, -79.38]
+
+# Set to false to take only the moves from the game of the day, and never its
+# colours, curve or style.
+#theme_of_the_day = true
+
+# Settings for each style. They apply whenever that style is showing.
+#[styles.classic]
+#color = "#826904"
+#size = 0.63
+
+#[styles.kaya]
+#tilt = 0
+#light = "window"
+
+# Where games come from. The first source with a game for today wins; if none
+# has one, a famous game from the built-in collection is used.
+#
+#[[source]]
+#type = "feed"                  # the game of the day, or any RSS or Atom feed
+#url = "https://apetresc.github.io/mainichigo/feed.xml"   # that links to SGFs
+#
+#[[source]]
+#type = "ogs"                   # someone's latest game on online-go.com
+#player = "your-name"
+#
+#[[source]]
+#type = "dir"                   # a folder of SGFs, shuffled, one a day
+#path = "~/Games/Go"
+#
+#[[source]]
+#type = "file"                  # always the same game
+#path = "~/Games/Go/favourite.sgf"
+#
+#[[source]]
+#type = "url"                   # {date} becomes 2026-12-25
+#url = "https://example.org/{date}.sgf"
+#
+#[[source]]
+#type = "command"               # anything that prints an SGF
+#command = "my-script --today"
+
+[output]
+# "auto" works out what your desktop needs. The choices are wayland, x11,
+# gnome, cinnamon, mate, kde, xfce, macos, windows, command and none.
+#method = "auto"
+
+# Seconds a new stone takes to fade in, where the desktop can do that.
+#fade = 0.8
+
+# Also keep a PNG up to date here, for a lock screen or anything else.
+#save = "~/.cache/mainichigo/current.png"
+
+# For method = "command": run this for each new picture. {} is its path.
+#command = "feh --bg-fill {}"
