@@ -1,0 +1,27 @@
+# Lets others fill the queue by themselves, and nothing else. This runs the
+# script that is on master, never the one in the pull request, so a pull request
+# cannot change the rules it is judged by. Do not check out its code here.
+name: Queue only
+on:
+  pull_request_target:
+    branches: [master]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  queue-only:
+    name: queue-only
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: master, persist-credentials: false }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: repos/${{ github.repository }}/pulls/${{ github.event.number }}/files
+          OWNER: ${{ github.repository_owner }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          PUSHER: ${{ github.actor }}
+        run: |
+          # A file that was moved counts under its old name too.
+          gh api --paginate "$FILES" --jq '.[] | .filename, (.previous_filename // empty)' > /tmp/files
+          sh scripts/queue-only.sh "$OWNER" "$AUTHOR" "$PUSHER" < /tmp/files
