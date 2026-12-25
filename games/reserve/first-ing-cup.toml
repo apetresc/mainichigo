@@ -1,0 +1,10 @@
+title = "The final of the first Ing Cup"
+note = """
+Cho Hunhyun was the only Korean invited to the first Ing Cup. In September 1989 he reached the fifth and deciding game of the final against Nie Weiping, and won it in 145 moves.
+
+He came home to a parade through Seoul.
+"""
+style = "kaya"
+
+[styles.kaya]
+light = "window"

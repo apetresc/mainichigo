@@ -1,0 +1,11 @@
+title = "A castle game"
+note = """
+Every year the houses of go sent their best to play in the shogun's castle. This is Honinbo Dosaku, with White, against Yasui Santetsu II in the first weeks of 1683.
+
+It is the oldest game in this collection by a century and a half.
+"""
+style = "ink"
+
+[styles.ink]
+paper = "#1d2230"
+ink = "#e9dfc9"

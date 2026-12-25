@@ -1,0 +1,12 @@
+title = "The blood-vomiting game"
+note = """
+Honinbo Jowa, holder of the title Meijin, against Akaboshi Intetsu, sent by a rival house to bring him down in the summer of 1835.
+
+Jowa was losing until he found three moves so good that people said ghosts had brought them to him. When it was over, Intetsu, already ill, knelt over the board and coughed up blood. He died within months.
+"""
+style = "ink"
+curve = "sigmoid"
+
+[styles.ink]
+paper = "#e6d9c0"
+seal = "#a31515"

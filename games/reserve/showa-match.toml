@@ -1,0 +1,9 @@
+title = "Old friends"
+note = """
+Go Seigen and Kitani Minoru worked out a new way of opening the game together in the summer of 1933, then spent years playing each other. This one is from January 1939.
+"""
+style = "kaya"
+
+[styles.kaya]
+tilt = 0
+size = 0.92

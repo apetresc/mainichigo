@@ -1,0 +1,11 @@
+title = "Cosmic style"
+note = """
+Takemiya Masaki played for the centre of the board when everyone else was counting points along the edge. His admirers called it cosmic go.
+
+Here he has Black in the final of the first Asian TV Cup, in August 1989, against Kobayashi Satoru. He won the next three as well.
+"""
+style = "relief"
+
+[styles.relief]
+sea = "#1c1b3a"
+land = "#d9c2b0"

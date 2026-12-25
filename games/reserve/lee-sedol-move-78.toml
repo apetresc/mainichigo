@@ -1,0 +1,11 @@
+title = "Move 78"
+note = """
+Three games down against AlphaGo with the match already lost, Lee Sedol wedged himself into the middle of Black's wall at move 78. The machine had not seen it coming, and its next few moves fell apart.
+
+It was the only game he won in the match.
+"""
+style = "classic"
+
+[styles.classic]
+color = "#5b7a94"
+night_color = "#24344a"

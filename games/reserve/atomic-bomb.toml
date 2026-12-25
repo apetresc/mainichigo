@@ -1,0 +1,12 @@
+title = "The atomic bomb game"
+note = """
+The second game of the 1945 Honinbo title match was played on the outskirts of Hiroshima. On the morning of its third day, 6 August, the players had just replayed the position when the bomb fell on the city.
+
+The blast broke the windows and threw the stones around. They set the board up again and finished the game.
+"""
+style = "classic"
+curve = "sigmoid"
+
+[styles.classic]
+color = "#6b6257"
+night_color = "#2b2a30"

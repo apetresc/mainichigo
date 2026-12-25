@@ -1,0 +1,11 @@
+title = "Nobody taught it this"
+note = """
+AlphaGo Zero was given the rules and nothing else. It learned by playing itself, rediscovering openings that had taken people centuries to work out before abandoning some of them.
+
+This is one of the self-play games published with the paper in October 2017.
+"""
+style = "relief"
+
+[styles.relief]
+sea = "#12403c"
+land = "#e4d5a8"
