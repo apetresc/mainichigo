@@ -1,0 +1,13 @@
+# About the published feed and web site. The games themselves are in queue/.
+
+title = "Mainichigo"
+description = "One game of Go a day, to watch unfold on your desktop."
+
+# Where the site is served from, ending in a slash.
+site = "https://apetresc.github.io/mainichigo/"
+
+# Where the source code lives.
+source = "https://github.com/apetresc/mainichigo"
+
+# The first day of the feed. Nothing is listed from before it.
+start = "2026-12-24"
