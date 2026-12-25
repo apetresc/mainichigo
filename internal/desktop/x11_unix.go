@@ -10,6 +10,8 @@ import (
 	"image"
 	"io"
 	"log"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/jezek/xgb"
@@ -234,4 +236,44 @@ func xScreen() (int, int, error) {
 		return 0, 0, errors.New("the X server reports no screens")
 	}
 	return w, h, nil
+}
+
+// xDesktop returns an error unless a program, known by its window class, has
+// a window that serves as the desktop.
+func xDesktop(class string) error {
+	c, err := xgb.NewConn()
+	if err != nil {
+		return fmt.Errorf("cannot reach the X server: %w", err)
+	}
+	defer c.Close()
+	var atoms [3]xproto.Atom
+	for i, name := range [3]string{"_NET_CLIENT_LIST", "_NET_WM_WINDOW_TYPE", "_NET_WM_WINDOW_TYPE_DESKTOP"} {
+		a, err := xproto.InternAtom(c, false, uint16(len(name)), name).Reply()
+		if err != nil {
+			return err
+		}
+		atoms[i] = a.Atom
+	}
+	ids := func(w xproto.Window, property, kind xproto.Atom) []uint32 {
+		p, err := xproto.GetProperty(c, false, w, property, kind, 0, 4096).Reply()
+		if err != nil || p.Format != 32 {
+			return nil // the window may just have closed
+		}
+		var out []uint32
+		for v := p.Value; len(v) >= 4; v = v[4:] {
+			out = append(out, xgb.Get32(v))
+		}
+		return out
+	}
+	for _, w := range ids(xproto.Setup(c).DefaultScreen(c).Root, atoms[0], xproto.AtomWindow) {
+		w := xproto.Window(w)
+		if !slices.Contains(ids(w, atoms[1], xproto.AtomAtom), uint32(atoms[2])) {
+			continue
+		}
+		p, err := xproto.GetProperty(c, false, w, xproto.AtomWmClass, xproto.AtomString, 0, 64).Reply()
+		if err == nil && slices.Contains(strings.Split(string(p.Value), "\x00"), class) {
+			return nil
+		}
+	}
+	return fmt.Errorf("%s is not showing a desktop", class)
 }

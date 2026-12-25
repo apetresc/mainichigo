@@ -76,6 +76,9 @@ func TestDetect(t *testing.T) {
 		{"X-Cinnamon", "", ":0", "cinnamon"},
 		{"XFCE", "", ":0", "xfce"},
 		{"MATE", "", ":0", "mate"},
+		{"LXDE", "", ":0", "lxde"},
+		{"LXQt", "", ":0", "lxqt"},
+		{"LXQt:labwc:wlroots", "wayland-0", ":0", "lxqt"},
 		{"", "", "", ""},
 	} {
 		env := map[string]string{"XDG_CURRENT_DESKTOP": c.desktop, "WAYLAND_DISPLAY": c.wayland, "DISPLAY": c.x}
@@ -105,6 +108,27 @@ func TestFileBackend(t *testing.T) {
 	}
 	if len(set) != 3 || set[0] == set[1] || set[1] == set[2] {
 		t.Errorf("want three pictures under alternating names, got %v", set)
+	}
+}
+
+func TestNewProcessTakesTheOtherName(t *testing.T) {
+	dir := t.TempDir()
+	a, b := filepath.Join(dir, "wallpaper-a.png"), filepath.Join(dir, "wallpaper-b.png")
+	if lastWasOdd(dir) {
+		t.Error("no pictures yet, but one was the latest")
+	}
+	now := time.Now()
+	for i, name := range []string{b, a, b} {
+		if err := os.WriteFile(name, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		at := now.Add(time.Duration(i) * time.Second)
+		if err := os.Chtimes(name, at, at); err != nil {
+			t.Fatal(err)
+		}
+		if got := lastWasOdd(dir); got != (name == b) {
+			t.Errorf("after %s: got %v", filepath.Base(name), got)
+		}
 	}
 }
 

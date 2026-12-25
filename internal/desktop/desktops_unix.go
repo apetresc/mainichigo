@@ -40,12 +40,38 @@ func init() {
 		return command(ctx, "plasma-apply-wallpaperimage", path)
 	})
 	methods["xfce"] = asked(setXfce)
+	// The two file managers have different names for filling the screen, and
+	// quietly ignore one they do not know.
+	methods["lxde"] = asked(setPcmanfm("pcmanfm", "crop"))
+	methods["lxqt"] = asked(setPcmanfm("pcmanfm-qt", "zoom"))
 }
 
 func asked(set func(context.Context, string) error) func(Options) (Backend, error) {
 	return func(o Options) (Backend, error) {
-		return &fileBackend{dir: o.CacheDir, size: ScreenSize, set: set, log: o.Log}, nil
+		return &fileBackend{dir: o.CacheDir, size: ScreenSize, set: set, log: o.Log, odd: lastWasOdd(o.CacheDir)}, nil
 	}
+}
+
+// setPcmanfm asks the file manager that draws the desktop on LXDE or LXQt.
+func setPcmanfm(program, mode string) func(context.Context, string) error {
+	return func(ctx context.Context, path string) error {
+		// Without a desktop to change, pcmanfm puts up an error box and waits
+		// for someone to close it, and pcmanfm-qt does nothing but says all is
+		// well. At login we may well be here before they are.
+		if err := desktopDrawnBy(program); err != nil {
+			return err
+		}
+		return command(ctx, program, "--set-wallpaper", path, "--wallpaper-mode="+mode)
+	}
+}
+
+// desktopDrawnBy returns an error if a program's desktop is not up. Tests
+// replace it.
+var desktopDrawnBy = func(program string) error {
+	if program == "pcmanfm-qt" && os.Getenv("WAYLAND_DISPLAY") != "" {
+		return nil // Wayland does not let us look
+	}
+	return xDesktop(program)
 }
 
 // setXfce changes the picture of every monitor and workspace Xfce knows about.

@@ -23,12 +23,12 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
   desktop:
-    # The real thing, against a compositor without a screen.
+    # The real thing, against a compositor and an X server without a screen.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends sway grim
-      - run: go test -v -run Wayland ./internal/desktop
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends sway grim xvfb openbox dbus-daemon pcmanfm pcmanfm-qt imagemagick
+      - run: go test -v -run 'Wayland|Pcmanfm' ./internal/desktop
         env: { MAINICHIGO_DESKTOP: 1 }

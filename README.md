@@ -36,6 +36,7 @@ If you already run a wallpaper program such as hyprpaper or swaybg, stop it firs
 | Wayland with a layer shell (Hyprland, Sway, river, niri, labwc, …) | draws the background itself, stones fade in | on Sway, automatically |
 | X11 window managers (i3, bspwm, Openbox, …) | draws the root window | on a bare X server |
 | GNOME, KDE, Cinnamon, MATE, Xfce | sets the wallpaper | only the commands it sends |
+| LXDE, LXQt | sets the wallpaper through `pcmanfm` or `pcmanfm-qt` | on those programs under a virtual X server, not a full desktop or Wayland |
 | macOS, Windows | sets the wallpaper | not yet: reports welcome |
 | anything else | runs a command of yours for each picture | yes |
 
@@ -102,7 +103,7 @@ site/              the web site
 
 To add a style, write a `render.Style` and add it to the list in `internal/render/style.go`. Its settings then work in the config file, in feeds and on the web site.
 
-`go test ./...` runs the tests. With `MAINICHIGO_DESKTOP=1` they also run the wallpaper in a headless Sway, which needs `sway` and `grim`.
+`go test ./...` runs the tests. With `MAINICHIGO_DESKTOP=1` they also run the wallpaper in a headless Sway, which needs `sway` and `grim`, and through `pcmanfm` and `pcmanfm-qt` on a virtual X server, which needs those two, `Xvfb`, `openbox`, `dbus-daemon` and ImageMagick.
 
 ## Credits
 
