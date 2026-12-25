@@ -271,7 +271,7 @@ func deadline(day, now time.Time) string {
 	begins := day.Add(-headStart)
 	switch {
 	case now.Before(begins):
-		return "Publish it by " + begins.Format("Monday 15:04") + " UTC, when that day begins in the first time zone."
+		return "Publish it by " + begins.Format("15:04 UTC on Monday 2 January") + ", when that day begins in the first time zone."
 	case now.Before(day):
 		return "That day has begun in some time zones. People there will switch to this game within about an hour of it being published."
 	default:

@@ -157,7 +157,7 @@ func TestLatePickStillCounts(t *testing.T) {
 
 func TestDeadline(t *testing.T) {
 	day := time.Date(2026, 12, 27, 0, 0, 0, 0, time.UTC)
-	for hours, want := range map[int]string{-15: "Saturday 10:00 UTC", -13: "will switch", 1: "will keep"} {
+	for hours, want := range map[int]string{-15: "10:00 UTC on Saturday 26 December,", -13: "will switch", 1: "will keep"} {
 		if got := deadline(day, day.Add(time.Duration(hours)*time.Hour)); !strings.Contains(got, want) {
 			t.Errorf("%d hours from midnight: %q", hours, got)
 		}

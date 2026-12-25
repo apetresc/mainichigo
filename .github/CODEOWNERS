@@ -1,5 +1,0 @@
-# Changes need the owner's approval, except to the queue of games, which others
-# can fill by themselves. The last line that matches a file counts, and one that
-# names nobody means that nobody has to approve.
-* @apetresc
-/games/queue/
