@@ -153,7 +153,7 @@ func styles([]js.Value) (any, error) {
 		Params        []render.Param
 	}
 	var list []style
-	for _, st := range render.Styles {
+	for _, st := range render.Finished() {
 		list = append(list, style{st.Name, st.Summary, st.Params})
 	}
 	text, err := json.Marshal(list)

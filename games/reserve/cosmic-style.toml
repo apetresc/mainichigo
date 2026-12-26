@@ -4,8 +4,8 @@ Takemiya Masaki played for the centre of the board when everyone else was counti
 
 Here he has Black in the final of the first Asian TV Cup, in August 1989, against Kobayashi Satoru. He won the next three as well.
 """
-style = "relief"
+style = "classic"
 
-[styles.relief]
-sea = "#1c1b3a"
-land = "#d9c2b0"
+[styles.classic]
+color = "#5a5796"
+night_color = "#1c1b3a"
