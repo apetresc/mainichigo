@@ -4,6 +4,8 @@ import (
 	"os"
 	"testing"
 	"time"
+
+	"github.com/apetresc/mainichigo/internal/render"
 )
 
 func TestReserve(t *testing.T) {
@@ -51,6 +53,17 @@ func TestForDay(t *testing.T) {
 			evening := time.Date(day.Year(), day.Month(), day.Day(), 23, 0, 0, 0, time.FixedZone("", -11*3600))
 			if ForDay(list, evening) != g {
 				t.Error("the time zone should not change the choice")
+			}
+		}
+	}
+}
+
+func TestUnfinishedStylesAreRefused(t *testing.T) {
+	for _, st := range render.Styles {
+		for _, text := range []string{"style = \"" + st.Name + "\"", "[styles." + st.Name + "]\nsize = 1.0"} {
+			err := ParseCard(text, &Card{})
+			if (err != nil) != st.Unfinished {
+				t.Errorf("%s: %v", text, err)
 			}
 		}
 	}

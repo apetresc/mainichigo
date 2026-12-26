@@ -4,7 +4,7 @@
 # Whatever you set here wins over the look that comes with a game. Changes are
 # picked up within a minute, or at once with "mainichigo reload".
 
-# How to draw the board: "classic", "kaya", "ink" or "relief".
+# How to draw the board: "classic", "kaya" or "ink".
 # Run "mainichigo styles" to see everything each one can do.
 #style = "classic"
 

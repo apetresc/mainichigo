@@ -444,8 +444,8 @@ const studio = {
   },
 
   start(styles) {
-    this.styles = styles.filter((s) => s.Name !== document.documentElement.dataset.unfinished);
-    for (const s of this.styles) {
+    this.styles = styles;
+    for (const s of styles) {
       const radio = element('input', { type: 'radio', name: 'style', value: s.Name, checked: s.Name === this.style });
       radio.onchange = () => this.choose(s.Name);
       $('pick').append(element('label', {}, radio, s.Name));

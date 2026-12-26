@@ -270,7 +270,7 @@ func configure([]string) error {
 }
 
 func styles([]string) error {
-	for i, st := range render.Styles {
+	for i, st := range render.Finished() {
 		if i > 0 {
 			fmt.Println()
 		}

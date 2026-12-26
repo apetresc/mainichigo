@@ -4,10 +4,9 @@ A wallpaper that plays one game of [Go](https://en.wikipedia.org/wiki/Go_(game))
 
 By default it follows a [curated feed](https://apetresc.github.io/mainichigo/), so everyone who runs it watches the same game on the same day. You can also point it at your own games.
 
-| | |
-|---|---|
-| ![classic](docs/classic.jpg) **classic**, the original look | ![kaya](docs/kaya.jpg) **kaya**, lit by the sun as it crosses your sky |
-| ![ink](docs/ink.jpg) **ink**, brushed on handmade paper | ![relief](docs/relief.jpg) **relief**, territory as a contour map |
+| | | |
+|---|---|---|
+| ![classic](docs/classic.jpg) **classic**, the original look | ![kaya](docs/kaya.jpg) **kaya**, lit by the sun as it crosses your sky | ![ink](docs/ink.jpg) **ink**, brushed on handmade paper |
 
 It is a single native program with nothing else to install. It is the successor to `pymainichigo`, which needed Python, Processing and Xvfb.
 

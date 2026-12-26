@@ -212,7 +212,7 @@ func add(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := card.Theme.Check(); err != nil {
+	if err := card.Check(); err != nil {
 		return err
 	}
 	// Write numbers as numbers, not as the text they were typed as.

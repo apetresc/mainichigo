@@ -36,10 +36,6 @@ const (
 	// headStart is how long before midnight UTC a day begins where it begins
 	// first. A game published by then reaches everyone in time.
 	headStart = 14 * time.Hour
-
-	// unfinished is a style that the web site does not show for now. The
-	// program still has it, and the feed still suggests it. Empty for none.
-	unfinished = "relief"
 )
 
 // day is what the web page needs to know about one day.
@@ -53,18 +49,9 @@ type day struct {
 	Result  string      `json:"result,omitempty"`
 	Moves   int         `json:"moves"`
 	Picked  bool        `json:"picked"`
-	Theme   theme.Theme `json:"theme"` // for the site; the feed has the card's own
+	Theme   theme.Theme `json:"theme"`
 
 	game *games.Game
-}
-
-// siteTheme is a game's look as the web site shows it: its own, or the default
-// style if its own is unfinished.
-func siteTheme(t theme.Theme) theme.Theme {
-	if unfinished != "" && t.Style == unfinished {
-		t.Style, t.Styles = "", nil
-	}
-	return t
 }
 
 // days lists the days to publish, newest first.
@@ -86,7 +73,7 @@ func (c *collection) days(now time.Time, ahead int) []day {
 		out = append(out, day{
 			Day: d.Format(feed.DayFormat), Title: g.Title(), Note: g.Card.Note, Players: i.Title(),
 			Event: i.Event, Played: i.Date, Result: i.Outcome(), Moves: len(g.Go.Moves),
-			Picked: picked, Theme: siteTheme(g.Card.Theme), game: g,
+			Picked: picked, Theme: g.Card.Theme, game: g,
 		})
 	}
 	return out
@@ -146,7 +133,7 @@ func current(list []day, now time.Time) day {
 	return list[len(list)-1]
 }
 
-// picture draws a day's game partway through, in the look the site gives it.
+// picture draws a day's game partway through, in its own look.
 func picture(path string, d day, w, h int) error {
 	look, errs := theme.Resolve(d.Theme)
 	if errs != nil {
@@ -206,7 +193,7 @@ func (c *collection) writeFeed(path string, list []day, now time.Time) error {
 		}
 		entries = append(entries, feed.Entry{
 			Day: d.Day, Title: d.Title, Note: d.Note, Link: site + "#" + d.Day,
-			SGF: d.game.SGF, URL: site + "days/" + d.Day + ".sgf", Theme: d.game.Card.Theme,
+			SGF: d.game.SGF, URL: site + "days/" + d.Day + ".sgf", Theme: d.Theme,
 		})
 	}
 	f, err := os.Create(path)
@@ -249,7 +236,6 @@ func (c *collection) writePages(dir string, list []day, now time.Time) error {
 	}
 	page := map[string]any{
 		"About": c.About, "Today": current(list, now), "Build": fmt.Sprintf("%x", sum.Sum(nil)[:6]),
-		"Unfinished": unfinished,
 	}
 	for _, f := range files {
 		data, err := os.ReadFile(filepath.Join("site", f.Name()))
