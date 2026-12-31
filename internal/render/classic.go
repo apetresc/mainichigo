@@ -79,6 +79,15 @@ func newClassic(s *Scene, v Values) *Picture {
 	cols, rows := lines(s.W, l.x0, 1), lines(s.H, l.y0, 2)
 
 	radius := l.cell / 2
+	// cover is how much of a pixel a stone covers, given the way there from
+	// the stone's centre.
+	cover := func(dx, dy float64) float64 { return clamp01(radius - math.Hypot(dx, dy) + 0.5) }
+	color := func(stone goban.Color) hue.RGB {
+		if stone == goban.White {
+			return white
+		}
+		return black
+	}
 	mark := v.On("mark") && s.Pos.HasLast
 	markX, markY := l.point(s.Pos.Last[0], s.Pos.Last[1])
 	markColor := black
@@ -120,14 +129,34 @@ func newClassic(s *Scene, v Values) *Picture {
 					}
 					c = c.Scale(1 - shade*(1-lit))
 				}
-				if stone := s.Pos.At(gx, gy); stone != goban.Empty {
-					cx, cy := l.point(gx, gy)
-					cover := clamp01(radius - math.Hypot(px-cx, py-cy) + 0.5)
-					if stone == goban.White {
-						c = c.Lerp(white, cover)
+				cx, cy := l.point(gx, gy)
+				dx, dy := px-cx, py-cy
+				stone := s.Pos.At(gx, gy)
+				paint, covered := black, 0.0
+				if stone != goban.Empty {
+					paint, covered = color(stone), cover(dx, dy)
+				}
+				// Where two stones touch, the seam can run through the middle
+				// of a pixel. Each covers part of it, and leaving one out
+				// would draw a line of board between them. Together they
+				// never cover more than the whole pixel.
+				if max(math.Abs(dx), math.Abs(dy)) > radius-1 {
+					nx, ny := gx, gy
+					if math.Abs(dx) > math.Abs(dy) {
+						nx += int(math.Copysign(1, dx))
 					} else {
-						c = c.Lerp(black, cover)
+						ny += int(math.Copysign(1, dy))
 					}
+					if next := s.Pos.At(nx, ny); next != goban.Empty {
+						cx, cy := l.point(nx, ny)
+						if part := cover(px-cx, py-cy); part > 0 {
+							covered += part
+							paint = paint.Lerp(color(next), part/covered)
+						}
+					}
+				}
+				c = c.Lerp(paint, covered)
+				if stone != goban.Empty {
 					if mark && gx == s.Pos.Last[0] && gy == s.Pos.Last[1] {
 						c = c.Lerp(markColor, cross(px-markX, py-markY, l.cell/5, width))
 					}

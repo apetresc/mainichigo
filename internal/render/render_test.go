@@ -210,6 +210,46 @@ func TestWhiteStonesHaveEvenGrain(t *testing.T) {
 	}
 }
 
+// With an even number of pixels between lines, the seam between two points runs
+// through the middle of a pixel, which both stones partly cover.
+func TestTouchingStonesMeet(t *testing.T) {
+	g, err := goban.Load("(;SZ[19]AB[dd][ed][de]AW[pp][qp][pq];B[jj])")
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := resolve(t, classic, map[string]any{"grain": 0.0, "vignette": 0.0})
+	for _, size := range []image.Point{{1366, 768}, {1920, 1080}, {3840, 2160}} {
+		s := &Scene{Pos: g.At(0), Light: sky.Studio, W: size.X, H: size.Y}
+		img := classic.New(s, v).Image(s)
+		l := newLayout(s, v)
+		half := int(l.cell) / 2
+		differ := func(a, b int) bool { return a-b > 2 || b-a > 2 } // more than dithering does
+		if int(l.cell)%2 != 0 {
+			t.Fatalf("%v: the lines are %v pixels apart, which does not test the seam", size, l.cell)
+		}
+		for _, at := range []int{3, 15} {
+			px, py := l.point(at, at)
+			x, y := int(px), int(py)
+			red := func(dx, dy int) int { return int(img.Pix[img.PixOffset(x+dx, y+dy)]) }
+			stone := red(half/2, half/2)
+			for _, seam := range []int{red(half, 0), red(0, half)} {
+				if differ(seam, stone) {
+					t.Errorf("%v: red is %d between the stones at %d and %d inside them", size, seam, at, stone)
+				}
+			}
+			// The free sides must be as round as each other. The corner stone
+			// of each group has neighbours only to the right and below.
+			for i := -half / 2; i <= half/2; i++ {
+				right, below := red(3*half, i), red(i, 3*half)
+				left, above := red(-half, i), red(i, -half)
+				if differ(left, right) || differ(above, below) {
+					t.Fatalf("%v: the stones at %d are lopsided: left %d, right %d, above %d, below %d", size, at, left, right, above, below)
+				}
+			}
+		}
+	}
+}
+
 func TestResolve(t *testing.T) {
 	v, errs := classic.Resolve(
 		map[string]any{"color": "#111111", "grain": "2"},
