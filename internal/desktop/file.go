@@ -68,6 +68,11 @@ func (b *fileBackend) Show(ctx context.Context, f render.Frame, _ time.Duration)
 		return err
 	}
 	b.owed = false
+	if b.name == nil && !b.png {
+		// Version 1.1.0 left these behind.
+		os.Remove(filepath.Join(b.dir, "wallpaper-a.png"))
+		os.Remove(filepath.Join(b.dir, "wallpaper-b.png"))
+	}
 	return nil
 }
 
