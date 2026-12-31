@@ -24,7 +24,7 @@ Then start it, now and at every login:
 mainichigo install
 ```
 
-`mainichigo status` says what you are looking at, and `mainichigo uninstall` undoes the above.
+`mainichigo status` says what you are looking at, and `mainichigo uninstall` undoes the above. On macOS, problems are logged to `~/Library/Logs/mainichigo.log`.
 
 If you already run a wallpaper program such as hyprpaper or swaybg, stop it first. Two of them hide each other.
 
@@ -35,7 +35,8 @@ If you already run a wallpaper program such as hyprpaper or swaybg, stop it firs
 | Wayland with a layer shell (Hyprland, Sway, river, niri, labwc, …) | draws the background itself, stones fade in | on Sway, automatically |
 | X11 window managers (i3, bspwm, Openbox, …) | draws the root window | on a bare X server |
 | GNOME, KDE, Cinnamon, MATE, Xfce | sets the wallpaper | only the commands it sends |
-| macOS, Windows | sets the wallpaper | not yet: reports welcome |
+| macOS | sets the wallpaper, on each Space as you switch to it | on macOS 27 |
+| Windows | sets the wallpaper | not yet: reports welcome |
 | anything else | runs a command of yours for each picture | yes |
 
 ## Settings

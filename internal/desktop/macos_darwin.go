@@ -1,17 +1,129 @@
 package desktop
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"fmt"
 	"os/exec"
 	"strings"
+	"sync"
+	"time"
 )
 
 func init() {
 	methods["macos"] = func(o Options) (Backend, error) {
-		return &fileBackend{dir: o.CacheDir, size: ScreenSize, set: setMac, log: o.Log}, nil
+		return newMac(o, setMac, watchSpaces), nil
 	}
+}
+
+// macBackend shows the picture on every Space. macOS keeps a wallpaper for
+// each one and only lets a program change those in view, so the others get
+// the picture when the user switches to them.
+type macBackend struct {
+	fileBackend
+	stop context.CancelFunc
+	done chan struct{}
+
+	mu   sync.Mutex
+	path string // the latest picture
+	prev string // the one before it, under the other name
+}
+
+func newMac(o Options, set func(context.Context, string) error, watch func(context.Context, func()) error) *macBackend {
+	ctx, stop := context.WithCancel(context.Background())
+	b := &macBackend{stop: stop, done: make(chan struct{})}
+	b.fileBackend = fileBackend{dir: o.CacheDir, size: ScreenSize, log: o.Log,
+		set: func(ctx context.Context, path string) error {
+			b.mu.Lock()
+			defer b.mu.Unlock()
+			if path != b.path {
+				b.prev, b.path = b.path, path
+			}
+			return set(ctx, path)
+		}}
+
+	switched := make(chan struct{}, 1)
+	go func() {
+		for {
+			err := watch(ctx, func() {
+				select {
+				case switched <- struct{}{}:
+				default: // one is already waiting, and will do for both
+				}
+			})
+			if ctx.Err() != nil {
+				return
+			}
+			o.Log("cannot tell when you switch Spaces, trying again in a minute: %v", err)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Minute):
+			}
+		}
+	}()
+	go func() {
+		defer close(b.done)
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-switched:
+			}
+			b.mu.Lock()
+			// This Space may have an old picture under the latest name, and
+			// macOS would see nothing to do. Going through the other name
+			// makes it look again. New names would too, but macOS keeps a
+			// copy of every one it has seen, at some 20 MB each.
+			for _, path := range []string{b.prev, b.path} {
+				if path == "" {
+					continue
+				}
+				if err := set(ctx, path); err != nil && ctx.Err() == nil {
+					o.Log("cannot change the wallpaper of this Space: %v", err)
+				}
+			}
+			b.mu.Unlock()
+		}
+	}()
+	return b
+}
+
+func (b *macBackend) Close() error {
+	b.stop()
+	<-b.done
+	return nil
+}
+
+// watchSpaces calls switched each time another Space comes into view. It
+// returns when the context ends or the helper fails.
+func watchSpaces(ctx context.Context, switched func()) error {
+	cmd := exec.CommandContext(ctx, "osascript", "-l", "JavaScript", "-e", `
+ObjC.import("AppKit");
+const out = $.NSFileHandle.fileHandleWithStandardOutput;
+ObjC.registerSubclass({name: "SpaceWatcher", methods: {"switched:": {
+  types: ["void", ["id"]],
+  implementation: () => out.writeData($("switched\n").dataUsingEncoding($.NSUTF8StringEncoding)),
+}}});
+const watcher = $.SpaceWatcher.alloc.init;
+$.NSWorkspace.sharedWorkspace.notificationCenter.addObserverSelectorNameObject(
+  watcher, "switched:", $.NSWorkspaceActiveSpaceDidChangeNotification, $());
+$.NSRunLoop.currentRunLoop.run;`)
+	var said strings.Builder
+	cmd.Stderr = &said
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	for lines := bufio.NewScanner(out); lines.Scan(); {
+		switched()
+	}
+	err = cmd.Wait()
+	return fmt.Errorf("osascript stopped: %v: %s", err, strings.TrimSpace(said.String()))
 }
 
 // Both scripts reach AppKit through JavaScript for Automation. Unlike asking
