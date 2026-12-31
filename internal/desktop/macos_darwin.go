@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"strings"
+	"path/filepath"
+	"regexp"
 	"unsafe"
 
 	"github.com/ebitengine/purego/objc"
@@ -14,7 +15,7 @@ import (
 
 func init() {
 	methods["macos"] = func(o Options) (Backend, error) {
-		b := newMac(o, setMac, showing)
+		b := newMac(o, setMac, namesInUse)
 		if o.AllSpaces {
 			if err := onMain(func() error { b.unwatch = watchSpaces(b.switched); return nil }); err != nil {
 				return nil, err
@@ -28,53 +29,53 @@ func init() {
 // and only lets a program change those in view. To reach the others, it can
 // wait for the user to switch to them.
 //
-// macOS goes by the name of a file. It does not look again if the contents
-// change, nor for some seconds after another picture took its place. New names
-// all the time would work, but it keeps a copy of every one it has seen, at
-// some 20 MB each. So each picture has two names, and a Space that shows the
-// one gets the other. The next picture has two different ones.
+// macOS goes by the name of a file. It loads a name once, and keeps that for as
+// long as any Space has it and a few seconds more, whatever happens to the
+// file. So a picture never takes a name that a Space still has. New names all
+// the time would do too, but macOS stores a copy of each, at some 20 MB.
 type macBackend struct {
 	fileBackend
 	put     func(path string) error
-	shows   func(path string) bool // whether any screen has it now
+	inUse   func() (map[string]bool, error)
 	unwatch func()
 
-	// The latest picture and its other name. They belong to the main thread.
-	path, twin string
+	before map[string]bool // the names in use when the last one was picked
+	blind  bool            // we have said that we cannot tell
+	path   string          // the latest picture; belongs to the main thread
 }
 
-func newMac(o Options, put func(string) error, shows func(string) bool) *macBackend {
-	b := &macBackend{put: put, shows: shows}
-	b.fileBackend = fileBackend{dir: o.CacheDir, size: ScreenSize, log: o.Log,
+func newMac(o Options, put func(string) error, inUse func() (map[string]bool, error)) *macBackend {
+	b := &macBackend{put: put, inUse: inUse}
+	b.fileBackend = fileBackend{dir: o.CacheDir, size: ScreenSize, log: o.Log, name: b.pick,
 		set: func(_ context.Context, path string) error {
-			twin := strings.TrimSuffix(path, ".png") + "2.png"
-			if err := link(path, twin); err != nil {
-				return err
-			}
 			return onMain(func() error {
-				b.path, b.twin = path, twin
-				return b.refresh()
+				b.path = path
+				return b.put(path)
 			})
 		}}
 	return b
 }
 
-// link gives a file a second name, taking it from any other file.
-func link(path, name string) error {
-	tmp := name + ".tmp"
-	os.Remove(tmp)
-	if err := os.Link(path, tmp); err != nil {
-		return err
+// pick finds a name that macOS has forgotten. There are never many more than
+// there are Spaces.
+func (b *macBackend) pick() string {
+	now, err := b.inUse()
+	if err != nil && !b.blind {
+		b.blind = true
+		b.log("cannot tell which pictures other Spaces have, so they may show an old board: %v", err)
 	}
-	return os.Rename(tmp, name)
-}
-
-// refresh puts the latest picture on the Space in view.
-func (b *macBackend) refresh() error {
-	if b.shows(b.path) {
-		return b.put(b.twin)
+	if now == nil {
+		now = map[string]bool{}
 	}
-	return b.put(b.path)
+	if b.path != "" {
+		now[filepath.Base(b.path)] = true // the list may be a moment behind
+	}
+	defer func() { b.before = now }()
+	for i := 1; ; i++ {
+		if name := fmt.Sprintf("wallpaper-%d.png", i); !now[name] && !b.before[name] {
+			return name
+		}
+	}
 }
 
 // switched brings the Space that just came into view up to date.
@@ -82,7 +83,7 @@ func (b *macBackend) switched() {
 	if b.path == "" {
 		return // the first picture is still being drawn
 	}
-	if err := b.refresh(); err != nil {
+	if err := b.put(b.path); err != nil {
 		b.log("cannot change the wallpaper of this Space: %v", err)
 	}
 }
@@ -117,6 +118,9 @@ func setMac(path string) error {
 	workspace := class("NSWorkspace").Send(sel("sharedWorkspace"))
 	options := class("NSDictionary").Send(sel("dictionary"))
 	for _, screen := range screens() {
+		if goString(workspace.Send(sel("desktopImageURLForScreen:"), screen).Send(sel("path"))) == path {
+			continue
+		}
 		var problem objc.ID
 		if !objc.Send[bool](workspace, sel("setDesktopImageURL:forScreen:options:error:"), url, screen, options, unsafe.Pointer(&problem)) {
 			return fmt.Errorf("macOS refused the picture: %s", goString(problem.Send(sel("localizedDescription"))))
@@ -125,15 +129,25 @@ func setMac(path string) error {
 	return nil
 }
 
-// showing tells whether any screen has this wallpaper in the Space in view.
-func showing(path string) bool {
-	workspace := class("NSWorkspace").Send(sel("sharedWorkspace"))
-	for _, screen := range screens() {
-		if goString(workspace.Send(sel("desktopImageURLForScreen:"), screen).Send(sel("path"))) == path {
-			return true
-		}
+var ourNames = regexp.MustCompile(`wallpaper-[0-9]+\.png`)
+
+// namesInUse returns the names of ours that any Space has, in view or not.
+// Nothing in AppKit tells, but macOS writes it down in a file. That is not
+// documented and could change, so look for the names and trust nothing else.
+func namesInUse() (map[string]bool, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, err
 	}
-	return false
+	data, err := os.ReadFile(filepath.Join(home, "Library/Application Support/com.apple.wallpaper/Store/Index.plist"))
+	if err != nil {
+		return nil, err
+	}
+	names := map[string]bool{}
+	for _, name := range ourNames.FindAll(data, -1) {
+		names[string(name)] = true
+	}
+	return names, nil
 }
 
 func screens() []objc.ID {

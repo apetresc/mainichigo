@@ -3,8 +3,10 @@ package desktop
 import (
 	"bytes"
 	"errors"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -25,44 +27,95 @@ func TestMainReturnsTheError(t *testing.T) {
 	}
 }
 
-func TestSpacesGetTheLatestPicture(t *testing.T) {
-	dir := t.TempDir()
-	name := func(s string) string { return filepath.Join(dir, "wallpaper-"+s+".png") }
-	space, puts := "", 0 // what the Space in view has, and how often it changed
-	b := newMac(Options{CacheDir: dir, Log: t.Logf},
-		func(path string) error { space = path; puts++; return nil },
-		func(path string) bool { return space == path })
-	b.size = func() (int, int, error) { return 64, 40, nil }
+// fakeSpaces copies how macOS 27 treats wallpapers: it loads a name once and
+// keeps that for as long as any Space has it.
+type fakeSpaces struct {
+	has    []string // by Space
+	view   int
+	loaded map[string][]byte
+}
 
-	space = name("b")
-	if b.switched(); puts != 0 {
-		t.Error("changed the wallpaper before drawing one")
+func (m *fakeSpaces) put(path string) error {
+	if m.loaded[path] == nil {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		m.loaded[path] = data
 	}
+	m.has[m.view] = path
+	for name := range m.loaded {
+		if !slices.Contains(m.has, name) {
+			delete(m.loaded, name)
+		}
+	}
+	return nil
+}
 
-	// It starts on a Space that still shows what an earlier run left there.
-	home := space
-	for move, want := range []string{"b2", "a", "b", "a"} {
-		space, puts = home, 0
-		if err := b.Show(t.Context(), frame(t, "classic", move), 0); err != nil {
-			t.Fatal(err)
+func (m *fakeSpaces) inUse() (map[string]bool, error) {
+	names := map[string]bool{}
+	for _, path := range m.has {
+		names[filepath.Base(path)] = true
+	}
+	return names, nil
+}
+
+func TestSpacesGetTheLatestPicture(t *testing.T) {
+	const spaces = 4
+	dir := t.TempDir()
+	mac := &fakeSpaces{has: make([]string, spaces), loaded: map[string][]byte{}}
+	start := func() *macBackend {
+		b := newMac(Options{CacheDir: dir, Log: t.Logf}, mac.put, mac.inUse)
+		b.size = func() (int, int, error) { return 64, 40, nil }
+		b.switched() // nothing is drawn yet, so this must do nothing
+		return b
+	}
+	b := start()
+	random := rand.New(rand.NewPCG(1, 2))
+	for step := range 400 {
+		move := step % 9
+		switch n := random.IntN(20); {
+		case step == 0 || n < 8:
+			if err := b.Show(t.Context(), frame(t, "classic", move), 0); err != nil {
+				t.Fatal(err)
+			}
+		case n == 8: // a restart
+			b = start()
+			if err := b.Show(t.Context(), frame(t, "classic", move), 0); err != nil {
+				t.Fatal(err)
+			}
+		default:
+			mac.view = random.IntN(spaces)
+			b.switched()
 		}
-		if home = space; home != name(want) || puts != 1 {
-			t.Fatalf("move %d was put up as %s in %d steps, want %s in one", move, home, puts, want)
-		}
-		latest, err := os.ReadFile(b.path)
+		want, err := os.ReadFile(b.path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		// Whatever another Space shows, even an old picture under one of the
-		// latest names, it gets the latest one under a name it did not have.
-		for _, old := range []string{"a", "a2", "b", "b2", "other"} {
-			space, puts = name(old), 0
-			b.switched()
-			got, err := os.ReadFile(space)
-			if err != nil || !bytes.Equal(got, latest) || space == name(old) || puts != 1 {
-				t.Errorf("after move %d a Space with %s got %s in %d steps (%v)", move, old, space, puts, err)
-			}
+		if !bytes.Equal(mac.loaded[mac.has[mac.view]], want) {
+			t.Fatalf("step %d: Space %d shows an old picture, as %s", step, mac.view, filepath.Base(mac.has[mac.view]))
 		}
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, "*"))
+	if len(files) > 2*spaces+1 {
+		t.Errorf("used %d names for %d Spaces", len(files), spaces)
+	}
+	t.Logf("%d names", len(files))
+}
+
+func TestPicturesTakeTurnsWithoutTheList(t *testing.T) {
+	b := newMac(Options{CacheDir: t.TempDir(), Log: t.Logf}, func(string) error { return nil },
+		func() (map[string]bool, error) { return nil, errors.New("not here") })
+	b.size = func() (int, int, error) { return 64, 40, nil }
+	last := ""
+	for move := range 5 {
+		if err := b.Show(t.Context(), frame(t, "classic", move%2), 0); err != nil {
+			t.Fatal(err)
+		}
+		if b.path == last {
+			t.Errorf("move %d kept the name %s", move, last)
+		}
+		last = b.path
 	}
 }
 
