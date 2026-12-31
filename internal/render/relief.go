@@ -13,8 +13,9 @@ import (
 // contour map, with the shoreline running between the two sides.
 
 var relief = &Style{
-	Name:    "relief",
-	Summary: "The balance of power as a contour map: White raises mountains, Black digs the sea.",
+	Name:       "relief",
+	Summary:    "The balance of power as a contour map: White raises mountains, Black digs the sea.",
+	Unfinished: true,
 	Params: common(1.0, 0.15, 0.30,
 		Param{Key: "land", Kind: Color, Default: "#d8c9a3", Help: "Colour of White's high ground."},
 		Param{Key: "sea", Kind: Color, Default: "#16384a", Help: "Colour of Black's deep water."},

@@ -40,6 +40,7 @@ type Picture struct {
 
 	Grain    float64 // film grain strength; 1 is the classic look
 	Tint     hue.RGB // colour the grain leans towards
+	Pale     hue.RGB // colour of the white stones, if they get even grain; see finish.even
 	Vignette float64 // how dark the corners get; 1 is black
 
 	// Dirty returns the pixels that can change when the given point of the
@@ -110,12 +111,17 @@ type finish struct {
 	grain, dev float64
 	tint       hue.RGB
 	vignette   float64
+
+	// Colours whose luma is between pale0 and pale1 go over to even grain.
+	// Equal bounds turn it off.
+	pale0, pale1, evenDev float64
+
 	cx, cy, r2 float64
 }
 
 func newFinish(p *Picture, s *Scene) *finish {
 	cx, cy := float64(s.W)/2, float64(s.H)/2
-	return &finish{
+	f := &finish{
 		grain: p.Grain,
 		// Grain is one pixel wide at every resolution, so that it stays crisp.
 		// On a dense screen the eye averages more pixels together and the
@@ -125,6 +131,15 @@ func newFinish(p *Picture, s *Scene) *finish {
 		vignette: p.Vignette,
 		cx:       cx, cy: cy, r2: cx*cx + cy*cy,
 	}
+	if ground, pale := luma(p.Tint), luma(p.Pale); pale > ground {
+		// The faint lines of the board stay below the first bound.
+		f.pale0 = ground + 0.4*(pale-ground)
+		f.pale1 = ground + 0.8*(pale-ground)
+		// At 1080 lines this is about as strong as kqr's grain. In full
+		// proportion to the resolution it would look rough on a pale stone.
+		f.evenDev = 0.053 * p.Grain * math.Sqrt(s.Scale())
+	}
+	return f
 }
 
 // Mean mix amounts of the three noise passes in kqr's sketch, which blends
@@ -173,6 +188,10 @@ func (f *finish) addGrain(c hue.RGB, h, k uint64) hue.RGB {
 
 	a1, a2, a3 := unit(h)*chroma, unit(k)*grey, unit(k>>16)*board
 	n := unit(k >> 32)
+	var even float64
+	if f.pale1 > f.pale0 {
+		even = smoothstep(f.pale0, f.pale1, luma(c))
+	}
 	full := func(v, r, tint float64) float64 {
 		v += (r - v) * a1
 		v += (n - v) * a2
@@ -183,12 +202,28 @@ func (f *finish) addGrain(c hue.RGB, h, k uint64) hue.RGB {
 		v += (0.5 - v) * grey / 2
 		return v + (tint-v)*board/2
 	}
-	return hue.RGB{
+	noisy := hue.RGB{
 		R: m.R + f.dev*(full(c.R, unit(h>>16), f.tint.R)-mean1(c.R, f.tint.R)),
 		G: m.G + f.dev*(full(c.G, unit(h>>32), f.tint.G)-mean1(c.G, f.tint.G)),
 		B: m.B + f.dev*(full(c.B, unit(h>>48), f.tint.B)-mean1(c.B, f.tint.B)),
 	}
+	if even == 0 {
+		return noisy
+	}
+	return noisy.Lerp(f.even(m, unit(k)+n-1), even)
 }
+
+// even is the grain for white stones. Noise that mixes in random greys can
+// hardly make a pale colour lighter, only darker and duller, so on a dense
+// screen it looks like specks of dirt. This one goes as far up as down, by the
+// same amount in every channel, which keeps the dark side warm. The average
+// colour is the same. t is random in (-1,1), mostly near 0.
+func (f *finish) even(mean hue.RGB, t float64) hue.RGB {
+	d := f.evenDev * t
+	return hue.RGB{R: mean.R + d, G: mean.G + d, B: mean.B + d}
+}
+
+func luma(c hue.RGB) float64 { return 0.299*c.R + 0.587*c.G + 0.114*c.B }
 
 func quantize(v, threshold float64) byte {
 	v = v*255 + threshold

@@ -19,6 +19,7 @@ import (
 type fileBackend struct {
 	dir  string
 	size func() (int, int, error)
+	name func() string // picks a file name; if nil, two take turns
 	set  func(ctx context.Context, path string) error
 	log  func(string, ...any)
 	odd  bool
@@ -59,6 +60,9 @@ func (b *fileBackend) Show(ctx context.Context, f render.Frame, _ time.Duration)
 	name := "wallpaper-a.png"
 	if b.odd {
 		name = "wallpaper-b.png"
+	}
+	if b.name != nil {
+		name = b.name()
 	}
 	path := filepath.Join(b.dir, name)
 	if err := SavePNG(path, b.view); err != nil {
