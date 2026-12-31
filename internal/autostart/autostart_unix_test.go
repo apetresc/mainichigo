@@ -17,6 +17,9 @@ func TestUnit(t *testing.T) {
 	if _, err := exec.LookPath("systemd-analyze"); err != nil {
 		t.Skip("needs systemd-analyze")
 	}
+	// Without a login session this is unset, and systemd-analyze gives up
+	// before it reads the unit. Any value will do.
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
 	dir := filepath.Join(t.TempDir(), "my 100% $HOME")
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		t.Fatal(err)
