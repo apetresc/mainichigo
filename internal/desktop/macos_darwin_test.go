@@ -57,10 +57,14 @@ func TestSpacesGetTheLatestPicture(t *testing.T) {
 	}
 }
 
-func TestSpaceWatcherRuns(t *testing.T) {
-	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+// This only covers the report at the start. A test cannot switch Spaces, and a
+// real switch has failed where this passed, so try one by hand after a change.
+func TestSpaceWatcherReports(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
-	if err := watchSpaces(ctx, func() {}); ctx.Err() == nil {
-		t.Errorf("the helper stopped by itself: %v", err)
+	heard := false
+	err := watchSpaces(ctx, func() { heard = true; cancel() })
+	if !heard {
+		t.Errorf("the helper never reported: %v", err)
 	}
 }

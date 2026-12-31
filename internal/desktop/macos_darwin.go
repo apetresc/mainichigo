@@ -96,34 +96,41 @@ func (b *macBackend) Close() error {
 	return nil
 }
 
-// watchSpaces calls switched each time another Space comes into view. It
-// returns when the context ends or the helper fails.
+// watchSpaces calls switched once at the start, and then each time another
+// Space comes into view. It returns when the context ends or the helper fails.
+//
+// The helper talks through console.log, which goes to standard error. Do not
+// use NSFileHandle instead: on macOS 27 it works for events of our own, but
+// what it writes when macOS reports a real switch never arrives.
 func watchSpaces(ctx context.Context, switched func()) error {
 	cmd := exec.CommandContext(ctx, "osascript", "-l", "JavaScript", "-e", `
 ObjC.import("AppKit");
-const out = $.NSFileHandle.fileHandleWithStandardOutput;
 ObjC.registerSubclass({name: "SpaceWatcher", methods: {"switched:": {
   types: ["void", ["id"]],
-  implementation: () => out.writeData($("switched\n").dataUsingEncoding($.NSUTF8StringEncoding)),
+  implementation: () => console.log("switched"),
 }}});
 const watcher = $.SpaceWatcher.alloc.init;
 $.NSWorkspace.sharedWorkspace.notificationCenter.addObserverSelectorNameObject(
   watcher, "switched:", $.NSWorkspaceActiveSpaceDidChangeNotification, $());
+watcher.performSelectorWithObjectAfterDelay("switched:", $(), 0);
 $.NSRunLoop.currentRunLoop.run;`)
-	var said strings.Builder
-	cmd.Stderr = &said
-	out, err := cmd.StdoutPipe()
+	out, err := cmd.StderrPipe()
 	if err != nil {
 		return err
 	}
 	if err := cmd.Start(); err != nil {
 		return err
 	}
+	said := ""
 	for lines := bufio.NewScanner(out); lines.Scan(); {
-		switched()
+		if lines.Text() == "switched" {
+			switched()
+		} else {
+			said = lines.Text()
+		}
 	}
 	err = cmd.Wait()
-	return fmt.Errorf("osascript stopped: %v: %s", err, strings.TrimSpace(said.String()))
+	return fmt.Errorf("osascript stopped: %v: %s", err, said)
 }
 
 // Both scripts reach AppKit through JavaScript for Automation. Unlike asking
