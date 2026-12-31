@@ -24,7 +24,7 @@ Then start it, now and at every login:
 mainichigo install
 ```
 
-`mainichigo status` says what you are looking at, and `mainichigo uninstall` undoes the above.
+`mainichigo status` says what you are looking at, and `mainichigo uninstall` undoes the above. On macOS, problems are logged to `~/Library/Logs/mainichigo.log`.
 
 If you already run a wallpaper program such as hyprpaper or swaybg, stop it first. Two of them hide each other.
 
@@ -35,7 +35,8 @@ If you already run a wallpaper program such as hyprpaper or swaybg, stop it firs
 | Wayland with a layer shell (Hyprland, Sway, river, niri, labwc, …) | draws the background itself, stones fade in | on Sway, automatically |
 | X11 window managers (i3, bspwm, Openbox, …) | draws the root window | on a bare X server |
 | GNOME, KDE, Cinnamon, MATE, Xfce | sets the wallpaper | only the commands it sends |
-| macOS, Windows | sets the wallpaper | not yet: reports welcome |
+| macOS | sets the wallpaper; if you use several Spaces, see below | on macOS 27 |
+| Windows | sets the wallpaper | not yet: reports welcome |
 | anything else | runs a command of yours for each picture | yes |
 
 ## Settings
@@ -62,6 +63,8 @@ Changes apply within a minute, or at once with `mainichigo reload`. `mainichigo 
 **Sources.** Games can come from the feed, any RSS or Atom feed that links to SGF files, a player on [online-go.com](https://online-go.com), a folder, a single file, a web address with the date in it, or the output of a script. List several `[[source]]` blocks and it uses the first one that has a game. If none does, it plays one of the famous games built into the program.
 
 **Pictures.** `output.save` keeps a PNG up to date for a lock screen or anything else, and `mainichigo render` draws a single one at any size.
+
+**Spaces on macOS.** Every Space has a wallpaper of its own, and macOS lets a program change only the one in view. With one Space there is nothing to do. If you use several, set `output.all_spaces = true`, and each of the others is brought up to date when you switch to it. You may glimpse the old board as it does.
 
 ## The feed
 
