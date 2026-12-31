@@ -35,7 +35,7 @@ If you already run a wallpaper program such as hyprpaper or swaybg, stop it firs
 | Wayland with a layer shell (Hyprland, Sway, river, niri, labwc, …) | draws the background itself, stones fade in | on Sway, automatically |
 | X11 window managers (i3, bspwm, Openbox, …) | draws the root window | on a bare X server |
 | GNOME, KDE, Cinnamon, MATE, Xfce | sets the wallpaper | only the commands it sends |
-| macOS | sets the wallpaper, on each Space as you switch to it | on macOS 27 |
+| macOS | sets the wallpaper, only on the Space in view | on macOS 27 |
 | Windows | sets the wallpaper | not yet: reports welcome |
 | anything else | runs a command of yours for each picture | yes |
 
