@@ -78,7 +78,7 @@ func Main(f func() error) error {
 		running := true
 		appkit.start.Do(func() { running = false })
 		if running {
-			onMain(func() error { stopLoop(); return nil })
+			handOver(stopLoop) // even if the user has logged out by now
 		}
 		done <- err
 	}()
@@ -129,11 +129,16 @@ func onMain(f func() error) error {
 		return err
 	}
 	appkit.start.Do(func() { close(appkit.needed) })
+	handOver(job)
+	return err
+}
+
+// handOver has the event loop run job, and waits for it.
+func handOver(job func()) {
 	appkit.mu.Lock()
 	defer appkit.mu.Unlock()
 	appkit.job = job
 	appkit.dispatchSync(appkit.mainQueue, 0, appkit.work)
-	return err
 }
 
 // pooled frees the temporary objects that f makes.

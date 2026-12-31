@@ -2,9 +2,12 @@ package desktop
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"fmt"
 	"math/rand/v2"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -13,8 +16,36 @@ import (
 	"github.com/ebitengine/purego/objc"
 )
 
+// TestMainEndsAfterLogout runs this program again as one that is still going
+// when the user logs out.
+func TestMainEndsAfterLogout(t *testing.T) {
+	if err := onMain(func() error { return nil }); err != nil {
+		t.Skip(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, os.Args[0])
+	cmd.Env = append(os.Environ(), "MAINICHIGO_TEST_LOGOUT=1")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Errorf("did not end by itself: %v\n%s", err, out)
+	}
+}
+
+func logOut() error {
+	err := onMain(func() error { return nil })
+	appkit.session = func() uintptr { return 0 }
+	return err
+}
+
 // The tests run the way the program does, beside AppKit's event loop.
 func TestMain(m *testing.M) {
+	if os.Getenv("MAINICHIGO_TEST_LOGOUT") != "" {
+		if err := Main(logOut); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	code := 0
 	Main(func() error { code = m.Run(); return nil })
 	os.Exit(code)
