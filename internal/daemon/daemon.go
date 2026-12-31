@@ -176,7 +176,9 @@ func (d *Daemon) relook() {
 }
 
 func (d *Daemon) open() error {
-	method, b, err := d.Open(d.cfg.Output.Method, desktop.Options{CacheDir: d.CacheDir, Command: d.cfg.Output.Command, Log: d.Log})
+	method, b, err := d.Open(d.cfg.Output.Method, desktop.Options{
+		CacheDir: d.CacheDir, Command: d.cfg.Output.Command, AllSpaces: d.cfg.Output.AllSpaces, Log: d.Log,
+	})
 	if err != nil {
 		return err
 	}
@@ -191,7 +193,7 @@ func (d *Daemon) reconfigure() error {
 		d.today = nil // ask again
 		d.retry, d.retryAt = 0, time.Time{}
 	}
-	if old.Output.Method != d.cfg.Output.Method || old.Output.Command != d.cfg.Output.Command {
+	if a, b := old.Output, d.cfg.Output; a.Method != b.Method || a.Command != b.Command || a.AllSpaces != b.AllSpaces {
 		d.backend.Close()
 		return d.open()
 	}

@@ -40,10 +40,11 @@ type Source struct {
 
 // Output says how the picture gets onto the desktop.
 type Output struct {
-	Method  string  `toml:"method"`
-	Command string  `toml:"command"`
-	Fade    float64 `toml:"fade"`
-	Save    string  `toml:"save"`
+	Method    string  `toml:"method"`
+	Command   string  `toml:"command"`
+	Fade      float64 `toml:"fade"`
+	Save      string  `toml:"save"`
+	AllSpaces bool    `toml:"all_spaces"`
 }
 
 // Template is the commented file that "mainichigo config" creates.

@@ -74,5 +74,10 @@
 # Also keep a PNG up to date here, for a lock screen or anything else.
 #save = "~/.cache/mainichigo/current.png"
 
+# On macOS, every Space has a wallpaper of its own, and only the one you are
+# looking at can be changed. Set this to true if you use several: each of the
+# others is then brought up to date when you switch to it.
+#all_spaces = false
+
 # For method = "command": run this for each new picture. {} is its path.
 #command = "feh --bg-fill {}"

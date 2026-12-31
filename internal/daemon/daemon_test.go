@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -231,5 +232,31 @@ func TestChangingTheLightTakesEffect(t *testing.T) {
 	<-done
 	if n := len(screen.frames); n != 2 || screen.frames[1].Light != sky.Studio {
 		t.Errorf("after switching the light off there were %d frames", n)
+	}
+}
+
+func TestAllSpacesTakesEffectOnReload(t *testing.T) {
+	c := testConfig(t, "(;SZ[9];B[aa])")
+	var opened []bool
+	d := &Daemon{
+		CacheDir: t.TempDir(), Log: t.Logf,
+		Load: func() (config.Config, error) { return c, nil },
+		Open: func(_ string, o desktop.Options) (string, desktop.Backend, error) {
+			opened = append(opened, o.AllSpaces)
+			return "fake", &fakeDesktop{now: time.Now}, nil
+		},
+	}
+	d.reload()
+	if err := d.open(); err != nil {
+		t.Fatal(err)
+	}
+	for _, on := range []bool{true, true, false} {
+		c.Output.AllSpaces = on
+		if err := d.reconfigure(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if want := []bool{false, true, false}; !slices.Equal(opened, want) {
+		t.Errorf("the desktop was opened with %v, want %v", opened, want)
 	}
 }

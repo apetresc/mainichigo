@@ -107,7 +107,9 @@ func runDaemon([]string) error {
 	debug.SetGCPercent(50)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return (&daemon.Daemon{CacheDir: dir, Log: logf}).Run(ctx, requests)
+	return desktop.Main(func() error {
+		return (&daemon.Daemon{CacheDir: dir, Log: logf}).Run(ctx, requests)
+	})
 }
 
 func ask(command string) (daemon.Status, error) {
