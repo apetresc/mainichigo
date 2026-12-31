@@ -101,6 +101,12 @@ func TestSpacesGetTheLatestPicture(t *testing.T) {
 		b.switched() // nothing is drawn yet, so this must do nothing
 		return b
 	}
+	for _, old := range []string{"wallpaper-a.png", "wallpaper-b.png", "today.json"} { // from version 1.1.0
+		if err := os.WriteFile(filepath.Join(dir, old), []byte("old"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mac.has[3] = filepath.Join(dir, "wallpaper-b.png")
 	b := start()
 	random := rand.New(rand.NewPCG(1, 2))
 	for step := range 400 {
@@ -126,12 +132,25 @@ func TestSpacesGetTheLatestPicture(t *testing.T) {
 		if !bytes.Equal(mac.loaded[mac.has[mac.view]], want) {
 			t.Fatalf("step %d: Space %d shows an old picture, as %s", step, mac.view, filepath.Base(mac.has[mac.view]))
 		}
+		for _, path := range mac.has {
+			if _, err := os.Stat(path); path != "" && err != nil {
+				t.Fatalf("step %d: deleted a picture that a Space has: %v", step, err)
+			}
+		}
+	}
+	// Settle on one Space, and visit the others.
+	for move := range 3 {
+		if err := b.Show(t.Context(), frame(t, "classic", move%2), 0); err != nil {
+			t.Fatal(err)
+		}
+		for mac.view = range spaces {
+			b.switched()
+		}
 	}
 	files, _ := filepath.Glob(filepath.Join(dir, "*"))
-	if len(files) > 2*spaces+1 {
-		t.Errorf("used %d names for %d Spaces", len(files), spaces)
+	if len(files) > 4 || !slices.Contains(files, filepath.Join(dir, "today.json")) {
+		t.Errorf("left with %q", files)
 	}
-	t.Logf("%d names", len(files))
 }
 
 func TestPicturesTakeTurnsWithoutTheList(t *testing.T) {
