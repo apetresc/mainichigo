@@ -55,7 +55,7 @@ func (m *fakeSpaces) put(path string) error {
 func (m *fakeSpaces) inUse() (map[string]bool, error) {
 	names := map[string]bool{}
 	for _, path := range m.has {
-		names[filepath.Base(path)] = true
+		names[stem(path)] = true
 	}
 	return names, nil
 }

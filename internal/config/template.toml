@@ -79,5 +79,6 @@
 # others is then brought up to date when you switch to it.
 #all_spaces = false
 
-# For method = "command": run this for each new picture. {} is its path.
+# For method = "command": run this for each new picture, a PNG. {} is its
+# path.
 #command = "feh --bg-fill {}"

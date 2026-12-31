@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"unsafe"
 
 	"github.com/ebitengine/purego/objc"
@@ -68,11 +69,11 @@ func (b *macBackend) pick() string {
 		now = map[string]bool{}
 	}
 	if b.path != "" {
-		now[filepath.Base(b.path)] = true // the list may be a moment behind
+		now[stem(b.path)] = true // the list may be a moment behind
 	}
 	defer func() { b.before = now }()
 	for i := 1; ; i++ {
-		if name := fmt.Sprintf("wallpaper-%d.png", i); !now[name] && !b.before[name] {
+		if name := fmt.Sprintf("wallpaper-%d", i); !now[name] && !b.before[name] {
 			return name
 		}
 	}
@@ -129,7 +130,10 @@ func setMac(path string) error {
 	return nil
 }
 
-var ourNames = regexp.MustCompile(`wallpaper-[0-9]+\.png`)
+var ourNames = regexp.MustCompile(`wallpaper-[0-9]+\.jpg`)
+
+// stem is the name of a file without its extension.
+func stem(path string) string { return strings.TrimSuffix(filepath.Base(path), ".jpg") }
 
 // namesInUse returns the names of ours that any Space has, in view or not.
 // Nothing in AppKit tells, but macOS writes it down in a file. That is not
@@ -145,7 +149,7 @@ func namesInUse() (map[string]bool, error) {
 	}
 	names := map[string]bool{}
 	for _, name := range ourNames.FindAll(data, -1) {
-		names[string(name)] = true
+		names[stem(string(name))] = true
 	}
 	return names, nil
 }
