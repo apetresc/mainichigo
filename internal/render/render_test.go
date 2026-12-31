@@ -176,6 +176,40 @@ func TestClassicMatchesTheOriginal(t *testing.T) {
 	}
 }
 
+// Grain that is mostly dark specks makes white stones look dirty.
+func TestWhiteStonesHaveEvenGrain(t *testing.T) {
+	g, err := goban.Load("(;SZ[19];B[pp];W[jj])")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, size := range []image.Point{{1920, 1080}, {3840, 2160}} {
+		s := &Scene{Pos: g.At(2), Light: sky.Studio, W: size.X, H: size.Y}
+		img := classic.New(s, resolve(t, classic, map[string]any{"mark": false})).Image(s)
+		var red []float64
+		var mean, sq, cube float64
+		for y := size.Y/2 - 10; y < size.Y/2+10; y++ {
+			for x := size.X/2 - 10; x < size.X/2+10; x++ {
+				red = append(red, float64(img.Pix[img.PixOffset(x, y)]))
+				mean += red[len(red)-1] / 400
+			}
+		}
+		for _, v := range red {
+			sq += (v - mean) * (v - mean) / 400
+			cube += (v - mean) * (v - mean) * (v - mean) / 400
+		}
+		sd := math.Sqrt(sq)
+		if math.Abs(mean-244) > 1 {
+			t.Errorf("%v: red averages %.2f, not 244", size, mean)
+		}
+		if sd < 4.5 || sd > 8.5 {
+			t.Errorf("%v: grain spread is %.2f", size, sd)
+		}
+		if skew := cube / (sd * sd * sd); math.Abs(skew) > 0.35 {
+			t.Errorf("%v: grain leans to one side, skewness %.2f", size, skew)
+		}
+	}
+}
+
 func TestResolve(t *testing.T) {
 	v, errs := classic.Resolve(
 		map[string]any{"color": "#111111", "grain": "2"},

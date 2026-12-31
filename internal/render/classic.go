@@ -95,6 +95,7 @@ func newClassic(s *Scene, v Values) *Picture {
 		Grain:    v.Num("grain"),
 		Vignette: v.Num("vignette"),
 		Tint:     ground,
+		Pale:     white,
 		Row: func(dst []hue.RGB, x0, y int) {
 			py := float64(y) + 0.5
 			base := ground.Lerp(white, 0)
