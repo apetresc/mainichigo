@@ -1,12 +1,11 @@
 package desktop
 
 import (
-	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"image/draw"
-	"image/png"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -38,14 +37,14 @@ func frame(t *testing.T, style string, move int) render.Frame {
 	return render.Frame{Pos: g.At(move), Light: sky.Studio, Style: st, Values: v}
 }
 
-func readPNG(t *testing.T, path string) *image.RGBA {
+func readPicture(t *testing.T, path string) *image.RGBA {
 	t.Helper()
 	f, err := os.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	img, err := png.Decode(f)
+	img, _, err := image.Decode(f)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,6 +57,18 @@ func want(f render.Frame, w, h int) []byte {
 	c := render.NewCanvas(w, h, render.RGBA)
 	c.Update(f)
 	return c.Pix
+}
+
+// meanError is how far apart the bytes of two pictures are on average.
+func meanError(got, want []byte) float64 {
+	if len(got) != len(want) {
+		return 255
+	}
+	off := 0
+	for i := range want {
+		off += max(int(got[i])-int(want[i]), int(want[i])-int(got[i]))
+	}
+	return float64(off) / float64(len(want))
 }
 
 func TestDetect(t *testing.T) {
@@ -90,10 +101,16 @@ func TestDetect(t *testing.T) {
 }
 
 func TestFileBackend(t *testing.T) {
+	for _, lossless := range []bool{true, false} {
+		t.Run(fmt.Sprintf("png=%v", lossless), func(t *testing.T) { testFileBackend(t, lossless) })
+	}
+}
+
+func testFileBackend(t *testing.T, lossless bool) {
 	dir := t.TempDir()
 	var set []string
 	b := &fileBackend{
-		dir: dir, log: t.Logf,
+		dir: dir, log: t.Logf, png: lossless,
 		size: func() (int, int, error) { return 200, 120, nil },
 		set:  func(_ context.Context, path string) error { set = append(set, path); return nil },
 	}
@@ -102,8 +119,9 @@ func TestFileBackend(t *testing.T) {
 		if err := b.Show(t.Context(), f, time.Second); err != nil {
 			t.Fatal(err)
 		}
-		if got := readPNG(t, set[len(set)-1]); !bytes.Equal(got.Pix, want(f, 200, 120)) {
-			t.Errorf("move %d: the file is wrong", move)
+		got, want := readPicture(t, set[len(set)-1]).Pix, want(f, 200, 120)
+		if mean := meanError(got, want); lossless && mean != 0 || mean > 4 {
+			t.Errorf("move %d: the file is wrong, by %.1f on average", move, mean)
 		}
 	}
 	if len(set) != 3 || set[0] == set[1] || set[1] == set[2] {
@@ -113,7 +131,7 @@ func TestFileBackend(t *testing.T) {
 
 func TestNewProcessTakesTheOtherName(t *testing.T) {
 	dir := t.TempDir()
-	a, b := filepath.Join(dir, "wallpaper-a.png"), filepath.Join(dir, "wallpaper-b.png")
+	a, b := filepath.Join(dir, "wallpaper-a.jpg"), filepath.Join(dir, "wallpaper-b.jpg")
 	if lastWasOdd(dir) {
 		t.Error("no pictures yet, but one was the latest")
 	}

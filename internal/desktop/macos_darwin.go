@@ -68,12 +68,27 @@ func (b *macBackend) pick() string {
 		now = map[string]bool{}
 	}
 	if b.path != "" {
+		if now[filepath.Base(b.path)] {
+			b.tidy(now)
+		}
 		now[filepath.Base(b.path)] = true // the list may be a moment behind
 	}
 	defer func() { b.before = now }()
 	for i := 1; ; i++ {
-		if name := fmt.Sprintf("wallpaper-%d.png", i); !now[name] && !b.before[name] {
+		name := fmt.Sprintf("wallpaper-%d", i)
+		if file := name + ".jpg"; !now[file] && !b.before[file] {
 			return name
+		}
+	}
+}
+
+// tidy deletes the pictures that no Space has any more. Only call it when the
+// list has the latest one, as a sign that it can be relied on.
+func (b *macBackend) tidy(now map[string]bool) {
+	files, _ := os.ReadDir(b.dir)
+	for _, f := range files {
+		if name := f.Name(); ourNames.FindString(name) == name && !now[name] && !b.before[name] {
+			os.Remove(filepath.Join(b.dir, name))
 		}
 	}
 }
@@ -129,7 +144,8 @@ func setMac(path string) error {
 	return nil
 }
 
-var ourNames = regexp.MustCompile(`wallpaper-[0-9]+\.png`)
+// ourNames also matches those of version 1.1.0, which were a.png and b.png.
+var ourNames = regexp.MustCompile(`wallpaper-([0-9]+|[ab])\.(jpg|png)`)
 
 // namesInUse returns the names of ours that any Space has, in view or not.
 // Nothing in AppKit tells, but macOS writes it down in a file. That is not

@@ -43,21 +43,21 @@ esac`,
 	for name, lines := range map[string][]string{
 		"gnome": {
 			"gsettings set org.gnome.desktop.background picture-options zoom",
-			"gsettings set org.gnome.desktop.background picture-uri file://" + dir + "/a%20b/wallpaper-b.png",
-			"gsettings set org.gnome.desktop.background picture-uri-dark file://" + dir + "/a%20b/wallpaper-b.png",
+			"gsettings set org.gnome.desktop.background picture-uri file://" + dir + "/a%20b/wallpaper-b.jpg",
+			"gsettings set org.gnome.desktop.background picture-uri-dark file://" + dir + "/a%20b/wallpaper-b.jpg",
 		},
 		"cinnamon": {
 			"gsettings set org.cinnamon.desktop.background picture-options zoom",
-			"gsettings set org.cinnamon.desktop.background picture-uri file://" + dir + "/a%20b/wallpaper-b.png",
+			"gsettings set org.cinnamon.desktop.background picture-uri file://" + dir + "/a%20b/wallpaper-b.jpg",
 		},
 		"mate": {
 			"gsettings set org.mate.background picture-options zoom",
-			"gsettings set org.mate.background picture-filename " + dir + "/a b/wallpaper-b.png",
+			"gsettings set org.mate.background picture-filename " + dir + "/a b/wallpaper-b.jpg",
 		},
-		"kde":  {"plasma " + dir + "/a b/wallpaper-b.png"},
-		"xfce": {"xfconf -c xfce4-desktop -p /backdrop/screen0/monitoreDP-1/workspace0/last-image -s " + dir + "/a b/wallpaper-b.png"},
-		"lxde": {"pcmanfm --set-wallpaper " + dir + "/a b/wallpaper-b.png --wallpaper-mode=crop"},
-		"lxqt": {"pcmanfm-qt --set-wallpaper " + dir + "/a b/wallpaper-b.png --wallpaper-mode=zoom"},
+		"kde":  {"plasma " + dir + "/a b/wallpaper-b.jpg"},
+		"xfce": {"xfconf -c xfce4-desktop -p /backdrop/screen0/monitoreDP-1/workspace0/last-image -s " + dir + "/a b/wallpaper-b.jpg"},
+		"lxde": {"pcmanfm --set-wallpaper " + dir + "/a b/wallpaper-b.jpg --wallpaper-mode=crop"},
+		"lxqt": {"pcmanfm-qt --set-wallpaper " + dir + "/a b/wallpaper-b.jpg --wallpaper-mode=zoom"},
 	} {
 		os.Remove(log)
 		os.RemoveAll(cache) // the names depend on what is there
@@ -137,7 +137,9 @@ func TestPcmanfm(t *testing.T) {
 				}
 				t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
 			}
-			start("Xvfb", os.Getenv("DISPLAY"), "-screen", "0", "640x400x24")
+			// Without -noreset the server starts over when its last client leaves,
+			// which is us looking, and takes openbox with it.
+			start("Xvfb", os.Getenv("DISPLAY"), "-noreset", "-screen", "0", "640x400x24")
 			eventually(t, "Xvfb starts", func() bool { _, _, err := xScreen(); return err == nil })
 			start("openbox")
 
@@ -175,7 +177,7 @@ func TestPcmanfm(t *testing.T) {
 						t.Logf("import: %v: %s", err, out)
 						return false
 					}
-					return bytes.Equal(readPNG(t, shot).Pix, want(f, 640, 400))
+					return meanError(readPicture(t, shot).Pix, want(f, 640, 400)) < 4 // it was a JPEG
 				})
 			}
 		})
@@ -228,7 +230,7 @@ func TestWayland(t *testing.T) {
 				t.Logf("grim: %v: %s", err, out)
 				return false
 			}
-			got := readPNG(t, shot)
+			got := readPicture(t, shot)
 			return bytes.Equal(got.Pix, want(f, got.Rect.Dx(), got.Rect.Dy()))
 		}
 	}
