@@ -1,5 +1,7 @@
-# Push a tag like v1.1.0 to publish a release. Stay below v2: from there on, Go
-# wants the module path to change, and "go install ...@latest" would miss it.
+# Publishes a release for a tag like v1.1.0. tag.yml pushes one when notes for a
+# new version are merged, and pushing one by hand works too. Stay below v2: from
+# there on, Go wants the module path to change, and "go install ...@latest" would
+# miss it.
 name: Release
 on:
   push:
@@ -15,5 +17,12 @@ jobs:
         with: { go-version-file: go.mod }
       - run: go test ./...
       - run: scripts/package.sh "$GITHUB_REF_NAME"
-      - run: gh release create "$GITHUB_REF_NAME" --generate-notes dist/*
+      - run: |
+          notes=releases/$GITHUB_REF_NAME.md
+          if [ -f "$notes" ]; then
+            set -- --notes-file "$notes"
+          else
+            set -- --generate-notes
+          fi
+          gh release create "$GITHUB_REF_NAME" --title "Mainichigo $GITHUB_REF_NAME" "$@" dist/*
         env: { GH_TOKEN: "${{ github.token }}" }
