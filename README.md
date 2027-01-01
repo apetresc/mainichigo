@@ -37,7 +37,7 @@ If you already run a wallpaper program such as hyprpaper or swaybg, stop it firs
 | GNOME, KDE, Cinnamon, MATE, Xfce | sets the wallpaper | only the commands it sends |
 | LXDE, LXQt | sets the wallpaper; if you have several monitors, see below | on both in Debian 13, LXQt on X11 and Wayland |
 | macOS | sets the wallpaper; if you use several Spaces, see below | on macOS 27 |
-| Windows | sets the wallpaper | not yet: reports welcome |
+| Windows | sets the wallpaper | on Windows 11 |
 | anything else | runs a command of yours for each picture | yes |
 
 ## Settings
