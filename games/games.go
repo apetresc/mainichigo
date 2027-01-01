@@ -33,6 +33,10 @@ var embedded embed.FS
 type Card struct {
 	Title string `toml:"title,omitempty"`
 	Note  string `toml:"note,multiline,omitempty"`
+
+	// Repeat says that a game is meant to come back, for the curator's check.
+	Repeat bool `toml:"repeat,omitempty"`
+
 	theme.Theme
 }
 
