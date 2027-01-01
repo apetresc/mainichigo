@@ -36,6 +36,7 @@ esac`,
 	}
 	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
 	t.Setenv("LOG", log)
+	t.Setenv("WAYLAND_DISPLAY", "") // these are the ways of X11
 	cache := filepath.Join(dir, "a b")
 	up := desktopDrawnBy
 	defer func() { desktopDrawnBy = up }()
@@ -162,6 +163,8 @@ func TestPcmanfm(t *testing.T) {
 				t.Setenv(k, d)
 			}
 			t.Setenv("WAYLAND_DISPLAY", "")
+			t.Setenv("QT_QPA_PLATFORM", "xcb") // some sessions insist on Wayland
+			t.Setenv("GDK_BACKEND", "x11")
 			t.Setenv("DISPLAY", fmt.Sprintf(":%d", 90+i))
 			start := func(name string, args ...string) {
 				cmd := exec.Command(name, args...)
