@@ -107,7 +107,9 @@ func runDaemon([]string) error {
 	debug.SetGCPercent(50)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return (&daemon.Daemon{CacheDir: dir, Log: logf}).Run(ctx, requests)
+	return desktop.Main(func() error {
+		return (&daemon.Daemon{CacheDir: dir, Log: logf}).Run(ctx, requests)
+	})
 }
 
 func ask(command string) (daemon.Status, error) {
@@ -270,7 +272,7 @@ func configure([]string) error {
 }
 
 func styles([]string) error {
-	for i, st := range render.Styles {
+	for i, st := range render.Finished() {
 		if i > 0 {
 			fmt.Println()
 		}

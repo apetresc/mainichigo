@@ -27,9 +27,10 @@ type Backend interface {
 
 // Options are the parts of the configuration that backends care about.
 type Options struct {
-	CacheDir string
-	Command  string // for the command backend
-	Log      func(format string, args ...any)
+	CacheDir  string
+	Command   string // for the command backend
+	AllSpaces bool   // for the macos backend
+	Log       func(format string, args ...any)
 }
 
 // methods is filled in by the files for each platform.

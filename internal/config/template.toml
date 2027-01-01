@@ -4,7 +4,7 @@
 # Whatever you set here wins over the look that comes with a game. Changes are
 # picked up within a minute, or at once with "mainichigo reload".
 
-# How to draw the board: "classic", "kaya", "ink" or "relief".
+# How to draw the board: "classic", "kaya" or "ink".
 # Run "mainichigo styles" to see everything each one can do.
 #style = "classic"
 
@@ -74,5 +74,11 @@
 # Also keep a PNG up to date here, for a lock screen or anything else.
 #save = "~/.cache/mainichigo/current.png"
 
-# For method = "command": run this for each new picture. {} is its path.
+# On macOS, every Space has a wallpaper of its own, and only the one you are
+# looking at can be changed. Set this to true if you use several: each of the
+# others is then brought up to date when you switch to it.
+#all_spaces = false
+
+# For method = "command": run this for each new picture, a PNG. {} is its
+# path.
 #command = "feh --bg-fill {}"

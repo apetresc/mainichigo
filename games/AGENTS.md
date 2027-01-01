@@ -73,7 +73,7 @@ Without Go installed, write `games/queue/$DAY.sgf` and `games/queue/$DAY.toml` y
 
 ## Writing
 
-- **Never give away the result.** The title and note are on show from the first move. Do not say who won, by how much, that someone resigned, or that it was an upset. Say what to watch for instead.
+- Results are welcome when they help explain why the game is worth studying. The title and note may mention the winner, margin, resignation, or significance of the result when relevant; preserve the verified result in the SGF. Focus on what makes the game interesting rather than deliberately hiding the outcome.
 - The title is a few words. The note is two to four plain sentences on why this game is worth a day.
 - Only write what you have checked. Do not copy commentary from elsewhere: `add` strips comments out of the record for the same reason.
 

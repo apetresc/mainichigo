@@ -40,19 +40,19 @@ esac`,
 	for name, lines := range map[string][]string{
 		"gnome": {
 			"gsettings set org.gnome.desktop.background picture-options zoom",
-			"gsettings set org.gnome.desktop.background picture-uri file://" + dir + "/a%20b/wallpaper-b.png",
-			"gsettings set org.gnome.desktop.background picture-uri-dark file://" + dir + "/a%20b/wallpaper-b.png",
+			"gsettings set org.gnome.desktop.background picture-uri file://" + dir + "/a%20b/wallpaper-b.jpg",
+			"gsettings set org.gnome.desktop.background picture-uri-dark file://" + dir + "/a%20b/wallpaper-b.jpg",
 		},
 		"cinnamon": {
 			"gsettings set org.cinnamon.desktop.background picture-options zoom",
-			"gsettings set org.cinnamon.desktop.background picture-uri file://" + dir + "/a%20b/wallpaper-b.png",
+			"gsettings set org.cinnamon.desktop.background picture-uri file://" + dir + "/a%20b/wallpaper-b.jpg",
 		},
 		"mate": {
 			"gsettings set org.mate.background picture-options zoom",
-			"gsettings set org.mate.background picture-filename " + dir + "/a b/wallpaper-b.png",
+			"gsettings set org.mate.background picture-filename " + dir + "/a b/wallpaper-b.jpg",
 		},
-		"kde":  {"plasma " + dir + "/a b/wallpaper-b.png"},
-		"xfce": {"xfconf -c xfce4-desktop -p /backdrop/screen0/monitoreDP-1/workspace0/last-image -s " + dir + "/a b/wallpaper-b.png"},
+		"kde":  {"plasma " + dir + "/a b/wallpaper-b.jpg"},
+		"xfce": {"xfconf -c xfce4-desktop -p /backdrop/screen0/monitoreDP-1/workspace0/last-image -s " + dir + "/a b/wallpaper-b.jpg"},
 	} {
 		os.Remove(log)
 		b, err := methods[name](Options{CacheDir: cache, Log: t.Logf})
@@ -116,7 +116,7 @@ func TestWayland(t *testing.T) {
 				t.Logf("grim: %v: %s", err, out)
 				return false
 			}
-			got := readPNG(t, shot)
+			got := readPicture(t, shot)
 			return bytes.Equal(got.Pix, want(f, got.Rect.Dx(), got.Rect.Dy()))
 		}
 	}

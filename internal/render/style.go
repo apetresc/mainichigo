@@ -18,6 +18,10 @@ type Style struct {
 	Summary string
 	Params  []Param
 
+	// Unfinished styles still work for anyone who names one in their own
+	// config, but they are not listed anywhere, and no game may ask for one.
+	Unfinished bool
+
 	// New compiles a scene.
 	New func(s *Scene, v Values) *Picture
 
@@ -164,14 +168,27 @@ func (st *Style) Resolve(layers ...map[string]any) (Values, []error) {
 // Styles lists every built-in style, the default first.
 var Styles = []*Style{classic, kaya, ink, relief}
 
-// Find returns a style by name.
+// Finished lists the styles to offer people, the default first.
+func Finished() []*Style {
+	var out []*Style
+	for _, s := range Styles {
+		if !s.Unfinished {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// Find returns a style by name, finished or not.
 func Find(name string) (*Style, error) {
-	names := make([]string, len(Styles))
-	for i, s := range Styles {
+	for _, s := range Styles {
 		if s.Name == name {
 			return s, nil
 		}
-		names[i] = s.Name
+	}
+	var names []string
+	for _, s := range Finished() {
+		names = append(names, s.Name)
 	}
 	return nil, fmt.Errorf("unknown style %q (have %s)", name, strings.Join(names, ", "))
 }

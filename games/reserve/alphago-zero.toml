@@ -4,8 +4,7 @@ AlphaGo Zero was given the rules and nothing else. It learned by playing itself,
 
 This is one of the self-play games published with the paper in October 2017.
 """
-style = "relief"
+style = "kaya"
 
-[styles.relief]
-sea = "#12403c"
-land = "#e4d5a8"
+[styles.kaya]
+light = "window"

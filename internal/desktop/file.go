@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"image"
+	"image/jpeg"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -15,10 +16,12 @@ import (
 	"github.com/apetresc/mainichigo/internal/source"
 )
 
-// fileBackend writes a PNG and tells the desktop to use it.
+// fileBackend writes a picture and tells the desktop to use it.
 type fileBackend struct {
 	dir  string
 	size func() (int, int, error)
+	name func() string // picks a file name; if nil, two take turns
+	png  bool          // for programs that may not expect a JPEG
 	set  func(ctx context.Context, path string) error
 	log  func(string, ...any)
 	odd  bool
@@ -45,18 +48,31 @@ func (b *fileBackend) Show(ctx context.Context, f render.Frame, _ time.Duration)
 	// Desktops notice a new name more reliably than new contents, so take
 	// turns between two files.
 	b.odd = !b.odd
-	name := "wallpaper-a.png"
+	name, save := "wallpaper-a", SaveJPEG
 	if b.odd {
-		name = "wallpaper-b.png"
+		name = "wallpaper-b"
+	}
+	if b.name != nil {
+		name = b.name()
+	}
+	if b.png {
+		name, save = name+".png", SavePNG
+	} else {
+		name += ".jpg"
 	}
 	path := filepath.Join(b.dir, name)
-	if err := SavePNG(path, b.view); err != nil {
+	if err := save(path, b.view); err != nil {
 		return err
 	}
 	if err := b.set(ctx, path); err != nil {
 		return err
 	}
 	b.owed = false
+	if b.name == nil && !b.png {
+		// Version 1.1.0 left these behind.
+		os.Remove(filepath.Join(b.dir, "wallpaper-a.png"))
+		os.Remove(filepath.Join(b.dir, "wallpaper-b.png"))
+	}
 	return nil
 }
 
@@ -72,11 +88,23 @@ func SavePNG(path string, c *render.Canvas) error {
 	return source.WriteFile(path, b.Bytes())
 }
 
+// SaveJPEG does the same in a sixth of the space or less. Film grain is most of
+// a PNG, and nobody can see which grain is a little off.
+func SaveJPEG(path string, c *render.Canvas) error {
+	img := &image.RGBA{Pix: c.Pix, Stride: c.Stride, Rect: image.Rect(0, 0, c.W, c.H)}
+	var b bytes.Buffer
+	b.Grow(c.W * c.H / 2)
+	if err := jpeg.Encode(&b, img, &jpeg.Options{Quality: 95}); err != nil {
+		return err
+	}
+	return source.WriteFile(path, b.Bytes())
+}
+
 func newCommand(o Options) (Backend, error) {
 	if o.Command == "" {
 		return nil, fmt.Errorf(`output.method = "command" needs output.command, for example "feh --bg-fill {}"`)
 	}
-	return &fileBackend{dir: o.CacheDir, size: ScreenSize, log: o.Log, set: func(ctx context.Context, path string) error {
+	return &fileBackend{dir: o.CacheDir, size: ScreenSize, png: true, log: o.Log, set: func(ctx context.Context, path string) error {
 		line := strings.ReplaceAll(o.Command, "{}", shellQuote(path))
 		if !strings.Contains(o.Command, "{}") {
 			line += " " + shellQuote(path)

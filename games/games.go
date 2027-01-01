@@ -22,6 +22,7 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/apetresc/mainichigo/internal/goban"
+	"github.com/apetresc/mainichigo/internal/render"
 	"github.com/apetresc/mainichigo/internal/theme"
 )
 
@@ -105,7 +106,18 @@ func ParseCard(data string, c *Card) error {
 	if extra := md.Undecoded(); len(extra) > 0 {
 		return fmt.Errorf("unknown setting %q", extra[0].String())
 	}
-	return c.Theme.Check()
+	return c.Check()
+}
+
+// Check reports every mistake in a card's look.
+func (c *Card) Check() error {
+	errs := []error{c.Theme.Check()}
+	for _, st := range render.Styles {
+		if _, set := c.Styles[st.Name]; st.Unfinished && (set || c.Style == st.Name) {
+			errs = append(errs, fmt.Errorf("the %s style is not finished, so games cannot use it yet", st.Name))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // Builtin returns the reserve that is compiled into the program.
