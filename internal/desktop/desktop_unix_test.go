@@ -107,6 +107,39 @@ func TestPcmanfmIsLeftAloneWithoutADesktop(t *testing.T) {
 	}
 }
 
+// On Wayland the only sign that pcmanfm-qt did as asked is in its settings.
+func TestPcmanfmQtIsCheckedOnWayland(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("WAYLAND_DISPLAY", "wayland-0")
+	settings := filepath.Join(dir, "pcmanfm-qt", "lxqt", "settings.conf")
+	if err := os.MkdirAll(filepath.Dir(settings), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		what, script string
+		ok           bool
+	}{
+		{"saved", `printf '[Desktop]\nWallpaper=%s\nWallpaperMode=zoom\n' "$2" > "$SETTINGS"`, true},
+		{"saved with quotes", `printf '[Desktop]\nWallpaper="%s"\n' "$2" > "$SETTINGS"`, true},
+		{"ignored", `:`, false},
+		{"another picture", `printf '[Desktop]\nWallpaper=/a/b.jpg\n' > "$SETTINGS"`, false},
+		{"saved long ago", `printf '[Desktop]\nWallpaper=%s\n' "$2" > "$SETTINGS"; touch -d '1 hour ago' "$SETTINGS"`, false},
+	} {
+		os.Remove(settings)
+		t.Setenv("SETTINGS", settings)
+		bin := t.TempDir()
+		if err := os.WriteFile(filepath.Join(bin, "pcmanfm-qt"), []byte("#!/bin/sh\n"+c.script+"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+		err := setPcmanfm("pcmanfm-qt", "zoom")(t.Context(), "/c d/wallpaper-b.jpg")
+		if (err == nil) != c.ok {
+			t.Errorf("%s: got %v", c.what, err)
+		}
+	}
+}
+
 // TestPcmanfm runs the real file managers of LXDE and LXQt on an X server that
 // has no screen, though not the rest of those desktops. It needs Xvfb,
 // openbox, dbus-daemon, pcmanfm, pcmanfm-qt and ImageMagick, so it only
