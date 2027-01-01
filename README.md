@@ -35,6 +35,7 @@ If you already run a wallpaper program such as hyprpaper or swaybg, stop it firs
 | Wayland with a layer shell (Hyprland, Sway, river, niri, labwc, …) | draws the background itself, stones fade in | on Sway, automatically |
 | X11 window managers (i3, bspwm, Openbox, …) | draws the root window | on a bare X server |
 | GNOME, KDE, Cinnamon, MATE, Xfce | sets the wallpaper | only the commands it sends |
+| LXDE, LXQt | sets the wallpaper; if you have several monitors, see below | on both in Debian 13, LXQt on X11 and Wayland |
 | macOS | sets the wallpaper; if you use several Spaces, see below | on macOS 27 |
 | Windows | sets the wallpaper | not yet: reports welcome |
 | anything else | runs a command of yours for each picture | yes |
@@ -63,6 +64,8 @@ Changes apply within a minute, or at once with `mainichigo reload`. `mainichigo 
 **Sources.** Games can come from the feed, any RSS or Atom feed that links to SGF files, a player on [online-go.com](https://online-go.com), a folder, a single file, a web address with the date in it, or the output of a script. List several `[[source]]` blocks and it uses the first one that has a game. If none does, it plays one of the famous games built into the program.
 
 **Pictures.** `output.save` keeps a PNG up to date for a lock screen or anything else, and `mainichigo render` draws a single one at any size.
+
+**Several monitors on LXDE and LXQt.** LXDE's file manager lets a program change only the first monitor, so the others keep the wallpaper you gave them. LXQt on X11 stretches one picture over all of them, unless you tick "Individual wallpaper for each monitor" in its desktop preferences. On Wayland it needs no help.
 
 **Spaces on macOS.** Every Space has a wallpaper of its own, and macOS lets a program change only the one in view. With one Space there is nothing to do. If you use several, set `output.all_spaces = true`, and each of the others is brought up to date when you switch to it. You may glimpse the old board as it does.
 
@@ -104,7 +107,7 @@ site/              the web site
 
 To add a style, write a `render.Style` and add it to the list in `internal/render/style.go`. Its settings then work in the config file, in feeds and on the web site.
 
-`go test ./...` runs the tests. With `MAINICHIGO_DESKTOP=1` they also run the wallpaper in a headless Sway, which needs `sway` and `grim`.
+`go test ./...` runs the tests. With `MAINICHIGO_DESKTOP=1` they also run the wallpaper in a headless Sway, which needs `sway` and `grim`, and through `pcmanfm` and `pcmanfm-qt` on a virtual X server, which needs those two, `Xvfb`, `openbox`, `dbus-daemon` and ImageMagick.
 
 ## Credits
 

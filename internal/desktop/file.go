@@ -29,6 +29,17 @@ type fileBackend struct {
 	view *render.Canvas
 }
 
+// lastWasOdd reports whether wallpaper-b.jpg is the latest picture in dir, so
+// that a new process does not begin with the name the desktop already has.
+func lastWasOdd(dir string) bool {
+	b, err := os.Stat(filepath.Join(dir, "wallpaper-b.jpg"))
+	if err != nil {
+		return false
+	}
+	a, err := os.Stat(filepath.Join(dir, "wallpaper-a.jpg"))
+	return err != nil || b.ModTime().After(a.ModTime())
+}
+
 func (b *fileBackend) Gone() <-chan struct{} { return nil }
 func (b *fileBackend) Close() error          { return nil }
 

@@ -65,7 +65,8 @@
 
 [output]
 # "auto" works out what your desktop needs. The choices are wayland, x11,
-# gnome, cinnamon, mate, kde, xfce, macos, windows, command and none.
+# gnome, cinnamon, mate, kde, xfce, lxde, lxqt, macos, windows, command
+# and none.
 #method = "auto"
 
 # Seconds a new stone takes to fade in, where the desktop can do that.
