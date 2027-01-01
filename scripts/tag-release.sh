@@ -1,10 +1,8 @@
 #!/bin/sh
 # Tags the current commit if releases/ has notes for a version that has no tag
-# yet. Usage: scripts/tag-release.sh KEY_FILE
-#
-# The SSH key must be allowed to push tags. It also signs the tag.
+# yet, and signs the tag. Usage: scripts/tag-release.sh SIGNING_KEY_FILE
 set -eu
-key=${1:?usage: scripts/tag-release.sh KEY_FILE}
+key=${1:?usage: scripts/tag-release.sh SIGNING_KEY_FILE}
 cd "$(dirname "$0")/.."
 tags=$(git ls-remote --tags --refs origin)
 new=

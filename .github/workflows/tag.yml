@@ -3,8 +3,9 @@
 #
 # The tag is pushed with a deploy key, for two reasons: the rule for release tags
 # keeps everyone else out, and GitHub starts no workflow for a tag that was pushed
-# with the usual token. The key is a secret of the "release" environment, which
-# only master can use.
+# with the usual token. Another key signs the tag, because GitHub does not let a
+# deploy key belong to an account as well. Both are secrets of the "release"
+# environment, which only master can use.
 name: Tag
 on:
   push:
@@ -21,11 +22,11 @@ jobs:
       - uses: actions/checkout@v7
         with: { ssh-key: "${{ secrets.RELEASE_KEY }}" }
       - env:
-          RELEASE_KEY: ${{ secrets.RELEASE_KEY }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           GIT_COMMITTER_NAME: ${{ github.repository_owner }}
           GIT_COMMITTER_EMAIL: ${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com
         run: |
-          key=$RUNNER_TEMP/release-key
-          (umask 077 && printf '%s\n' "$RELEASE_KEY" > "$key")
+          key=$RUNNER_TEMP/signing-key
+          (umask 077 && printf '%s\n' "$SIGNING_KEY" > "$key")
           scripts/tag-release.sh "$key"
           rm "$key"
