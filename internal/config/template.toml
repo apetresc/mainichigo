@@ -41,7 +41,7 @@
 #
 #[[source]]
 #type = "feed"                  # the game of the day, or any RSS or Atom feed
-#url = "https://apetresc.github.io/mainichigo/feed.xml"   # that links to SGFs
+#url = "https://mainichigo.lifein19x19.com/feed.xml"   # that links to SGFs
 #
 #[[source]]
 #type = "ogs"                   # someone's latest game on online-go.com

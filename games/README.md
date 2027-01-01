@@ -74,3 +74,5 @@ Fork the repository, change `feed.toml`, enable GitHub Pages with "GitHub Action
 type = "feed"
 url = "https://you.github.io/mainichigo/feed.xml"
 ```
+
+To use a domain of your own, set it under Settings > Pages as well as in `feed.toml`. GitHub then redirects the old address, so programs that already follow it carry on.

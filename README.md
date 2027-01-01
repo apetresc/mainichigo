@@ -2,7 +2,7 @@
 
 A wallpaper that plays one game of [Go](https://en.wikipedia.org/wiki/Go_(game)) a day. It starts at midnight with an empty board, and stones land while you get on with other things.
 
-By default it follows a [curated feed](https://apetresc.github.io/mainichigo/), so everyone who runs it watches the same game on the same day. You can also point it at your own games.
+By default it follows a [curated feed](https://mainichigo.lifein19x19.com/), so everyone who runs it watches the same game on the same day. You can also point it at your own games.
 
 | | | |
 |---|---|---|
@@ -53,7 +53,7 @@ tilt = 0
 light = "window"
 ```
 
-Changes apply within a minute, or at once with `mainichigo reload`. `mainichigo styles` lists everything each style can do, and the [web site](https://apetresc.github.io/mainichigo/#styles) lets you try them and copy the result.
+Changes apply within a minute, or at once with `mainichigo reload`. `mainichigo styles` lists everything each style can do, and the [web site](https://mainichigo.lifein19x19.com/#styles) lets you try them and copy the result.
 
 **Look.** A game from the feed can bring its own style, colours, light and curve. Anything you set yourself wins. With `theme_of_the_day = false` you only take the moves.
 
