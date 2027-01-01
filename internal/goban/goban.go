@@ -221,7 +221,8 @@ func (g *Game) SGF() string {
 	fmt.Fprintf(&b, "(;GM[1]FF[4]CA[UTF-8]SZ[%d]\n", g.Size)
 	for _, p := range [][2]string{
 		{"PB", i.Black}, {"BR", i.BlackRank}, {"PW", i.White}, {"WR", i.WhiteRank},
-		{"GN", i.Name}, {"EV", i.Event}, {"RO", i.Round}, {"DT", i.Date}, {"PC", i.Place}, {"RE", i.Result},
+		{"GN", i.Name}, {"EV", i.Event}, {"RO", i.Round}, {"DT", i.Date}, {"PC", i.Place},
+		{"RU", i.Rules}, {"HA", i.Handicap}, {"KM", i.Komi}, {"RE", i.Result},
 	} {
 		prop(p[0], p[1])
 	}

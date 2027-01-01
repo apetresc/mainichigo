@@ -10,7 +10,7 @@ A late game is better than none until 00:00 UTC. After that, leave the day alone
 
 ## How
 
-You need `git`, [Go](https://go.dev/dl/), the [`gh`](https://cli.github.com) command signed in to your own account, and a clone of this repository. Work from the top of it. The owner sets up the rest, as [README.md](README.md#let-an-agent-pick) describes.
+The commands below are one way to do it, with `git`, [Go](https://go.dev/dl/) and [`gh`](https://cli.github.com) in a clone of this repository. Going through GitHub's API instead is fine, and so is writing the files yourself: what counts is a pull request with your day's two files that passes its checks. The owner sets up the rest, as [README.md](README.md#let-an-agent-pick) describes.
 
 **1. See whether there is anything to do.**
 
@@ -28,7 +28,7 @@ gh pr list --head game/$DAY
 
 **2. Choose a game and write about it**, as described below.
 
-**3. Queue it.**
+**3. Queue it.** A game is two files in `games/queue/`: `$DAY.sgf`, with the moves and the facts about the game but no comments or variations, and `$DAY.toml`, with the title and the note. [README.md](README.md#queue-a-game) shows what they look like. Write them yourself on a branch called `game/$DAY`, or let the curator do it:
 
 ```sh
 git switch -C game/$DAY
@@ -38,9 +38,9 @@ go run ./cmd/curator add -day $DAY \
     game.sgf
 ```
 
-`game.sgf` can also be a web address, a game page on online-go.com, or `-` for stdin. Keep downloads outside the repository.
+`game.sgf` can also be a web address, a game page on online-go.com, or `-` for stdin. Keep downloads outside the repository. To correct what you wrote, run it again with `-replace`; that is only for your own game, before it is merged.
 
-Read what `add` prints. It repeats the facts in the record, for you to compare with your second source, and says `Look again` if something seems wrong. It refuses a game that has been used before. To correct what you wrote, run it again with `-replace`; that is only for your own game, before it is merged.
+Either way, compare the players, event, date and result in the record with your second source.
 
 **4. Publish it.**
 
@@ -61,13 +61,16 @@ gh pr view --json state --jq .state     # MERGED
 curl -s https://apetresc.github.io/mainichigo/feed.xml | grep "<go:day>$DAY"
 ```
 
-You are done when the last command finds the day, which can take five minutes. If a check fails, its log says why: fix the branch and push again.
+You are done when the last command finds the day, which can take five minutes.
 
-Without Go installed, write `games/queue/$DAY.sgf` and `games/queue/$DAY.toml` yourself, as [README.md](README.md) describes. The checks read them the same way, but nothing warns you about a doubtful record.
+If a check fails, its log says why: fix the branch and push again. `games` fails for a file it cannot read, a move on top of another stone, and a game that has been used before. It also prints `Look again` for things that may be all right, such as a missing result.
 
 ## Choosing
 
-- Pick something people are talking about, usually from the last few days: a title match, an upset, a new record, a remarkable move.
+- **First make a short list** of games from about the last three days that matter: finals and title matches, international tournaments, late rounds of the big domestic ones, and games between the best players wherever they met. Look at China, Korea, Japan and the international events each time, not just the one you used yesterday.
+- **Then take the most interesting one**, not simply the biggest. A gripping league game beats a dull title match.
+- If you cannot tell how interesting a game is, count how often the lead changed hands: each time a player whom an AI review gave a 75% chance or more lost that lead to the other. None or one is a one-sided game, three or more is a fight. [Kifubara](https://kifubara.app/games) has such a review of most professional games. Read its pages slowly and get the record elsewhere, as its robots.txt asks.
+- The count misses things. A famous move, a record or a good story can outweigh it. It also runs high in weak or obscure games, which is why the short list comes first.
 - Use the complete record of a game that is over. Check the players, event, date and result against a second source.
 - If you cannot find a full record, or are not sure that it is right, pick another game or none at all. A day without a pick gets a famous game.
 
@@ -75,7 +78,8 @@ Without Go installed, write `games/queue/$DAY.sgf` and `games/queue/$DAY.toml` y
 
 - Results are welcome when they help explain why the game is worth studying. The title and note may mention the winner, margin, resignation, or significance of the result when relevant; preserve the verified result in the SGF. Focus on what makes the game interesting rather than deliberately hiding the outcome.
 - The title is a few words. The note is two to four plain sentences on why this game is worth a day.
-- Only write what you have checked. Do not copy commentary from elsewhere: `add` strips comments out of the record for the same reason.
+- Point to where the game was decided, and say what happened there. If a move you mention was a mistake, say so. Check that the game was still open at that point: a long fight after it was lost is not the turning point.
+- Only write what you have checked. Do not copy commentary from elsewhere, and leave it out of the record too.
 
 ## The look
 

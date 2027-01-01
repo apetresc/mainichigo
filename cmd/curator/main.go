@@ -171,14 +171,36 @@ func check([]string) error {
 	if err != nil {
 		return err
 	}
+	mistakes, doubts := c.review(today())
+	for _, d := range doubts {
+		fmt.Println("Look again:", d)
+	}
+	if mistakes != nil {
+		return mistakes
+	}
 	fmt.Printf("%d queued and %d reserve games are fine.\n", len(c.Queue), len(c.Reserve))
-	// The owner may repeat a game on purpose, so this is no reason to fail.
+	return nil
+}
+
+// review looks at the games for the days after a given one. What has already
+// been shown is past mending, and must not hold up the next game.
+func (c *collection) review(after time.Time) (mistakes error, doubtful []string) {
 	for _, day := range slices.Sorted(maps.Keys(c.Queue)) {
-		if where := c.repeated(c.Queue[day].Go, day); where != "" {
-			fmt.Printf("Note: the game for %s is also %s.\n", day, where)
+		if day <= after.Format(feed.DayFormat) {
+			continue
+		}
+		g := c.Queue[day]
+		if err := broken(g.Go); err != nil {
+			mistakes = errors.Join(mistakes, fmt.Errorf("%s: %w", day, err))
+		}
+		if where := c.repeated(g.Go, day); where != "" && !g.Card.Repeat {
+			mistakes = errors.Join(mistakes, fmt.Errorf("%s: this game is already %s; pick another, or put repeat = true in %s.toml", day, where, day))
+		}
+		for _, d := range doubts(g.Go, g.Card) {
+			doubtful = append(doubtful, day+": "+d)
 		}
 	}
-	return nil
+	return mistakes, doubtful
 }
 
 var ogsPage = regexp.MustCompile(`^https?://(?:www\.)?online-go\.com/(?:#/)?(?:api/v1/games|game(?:/view)?)/(\d+)`)
@@ -234,6 +256,9 @@ func add(args []string) error {
 	if err != nil {
 		return err
 	}
+	if err := broken(g); err != nil {
+		return err
+	}
 	if err := card.Check(); err != nil {
 		return err
 	}
@@ -259,8 +284,11 @@ func add(args []string) error {
 	if old := c.Queue[*day]; old != nil && !*replace {
 		return fmt.Errorf("%s already has %q; use -replace to change it", *day, old.Title())
 	}
-	if where := c.repeated(g, *day); where != "" && !*repeat {
-		return fmt.Errorf("this game is already %s; pick another, or use -repeat", where)
+	if where := c.repeated(g, *day); where != "" {
+		if !*repeat {
+			return fmt.Errorf("this game is already %s; pick another, or use -repeat", where)
+		}
+		card.Repeat = true
 	}
 	if *raw {
 		if !strings.HasSuffix(string(data), "\n") {
@@ -344,18 +372,22 @@ func facts(g *goban.Game) string {
 	return b.String()
 }
 
-// doubts are signs that a record is broken or unfinished, or that its card is.
-// None is proof, so they are for whoever queues the game to judge.
+// broken finds a move that cannot have been played, as in a garbled record.
+func broken(g *goban.Game) error {
+	for n, m := range g.Moves {
+		if !m.Pass && g.At(n).At(m.X, m.Y) != goban.Empty {
+			return fmt.Errorf("move %d is on top of another stone, so the record is wrong", n+1)
+		}
+	}
+	return nil
+}
+
+// doubts are signs that something is missing. There can be a good reason, so
+// they are for whoever queues the game to judge.
 func doubts(g *goban.Game, card games.Card) []string {
 	var out []string
 	if g.Info.Outcome() == "" {
 		out = append(out, "there is no result, so the game may not be over.")
-	}
-	for n, m := range g.Moves {
-		if !m.Pass && g.At(n).At(m.X, m.Y) != goban.Empty {
-			out = append(out, fmt.Sprintf("move %d is on top of another stone, so the record is probably wrong.", n+1))
-			break
-		}
 	}
 	if card.Title == "" || strings.TrimSpace(card.Note) == "" {
 		out = append(out, "it has no title or no note.")
@@ -389,6 +421,9 @@ func cardText(c games.Card) (string, error) {
 	if note := strings.TrimSpace(c.Note); note != "" {
 		note = strings.NewReplacer(`\`, `\\`, `"""`, `\"\"\"`).Replace(note)
 		b.WriteString("note = \"\"\"\n" + note + "\n\"\"\"\n")
+	}
+	if c.Repeat {
+		b.WriteString("repeat = true\n")
 	}
 	enc := toml.NewEncoder(&b)
 	enc.Indent = ""

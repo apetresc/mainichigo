@@ -237,8 +237,56 @@ func TestRepeats(t *testing.T) {
 	if err := add([]string{"-day", "2026-03-03", "-replace", "-title", "Better", "new.sgf"}); err != nil {
 		t.Errorf("a new card for the same day: %v", err)
 	}
-	if err := check(nil); err != nil {
-		t.Errorf("repeats should not fail the check: %v", err)
+
+	// The check sees the same, also in files that were written by hand.
+	before := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
+	review := func(after time.Time) string {
+		t.Helper()
+		c, err := load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err, _ := c.review(after); err != nil {
+			return err.Error()
+		}
+		return ""
+	}
+	if got := review(before); got != "" {
+		t.Errorf("a repeat on purpose: %s", got)
+	}
+	if err := os.WriteFile(filepath.Join(queueDir, "2026-03-04.sgf"), []byte("(;SZ[9]KM[7];B[ee];W[cc])"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := review(before); !strings.Contains(got, "2026-03-04: this game is already queued for 2026-03-03") {
+		t.Errorf("a repeat by hand: %q", got)
+	}
+	if got := review(before.AddDate(0, 0, 3)); got != "" {
+		t.Errorf("a repeat that has been shown still counts: %s", got)
+	}
+}
+
+func TestBroken(t *testing.T) {
+	inCopy(t)
+	for text, want := range map[string]bool{
+		"(;SZ[9]RE[B+R];B[ee];W[ee])":             true,
+		"(;SZ[9]RE[B+R]AW[aa]AB[ab];B[ba];W[aa])": false, // taking a stone frees its point
+	} {
+		if err := os.WriteFile(filepath.Join(queueDir, "2026-03-02.sgf"), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		c, err := load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err, _ := c.review(time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)); (err != nil) != want {
+			t.Errorf("%s: %v", text, err)
+		}
+		if err := os.WriteFile("game.sgf", []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := add([]string{"-day", "2026-03-02", "-replace", "game.sgf"}); (err != nil) != want {
+			t.Errorf("adding %s: %v", text, err)
+		}
 	}
 }
 
@@ -251,10 +299,7 @@ func TestDoubts(t *testing.T) {
 	}{
 		{"(;SZ[9]RE[B+R];B[ee];W[cc])", good, ""},
 		{"(;SZ[9]RE[?];B[ee];W[cc])", good, "no result"},
-		{"(;SZ[9]RE[B+R];B[ee];W[ee])", good, "move 2"},
 		{"(;SZ[9]RE[B+R];B[ee])", games.Card{Title: "T"}, "no note"},
-		// Taking a stone frees its point.
-		{"(;SZ[9]RE[B+R]AW[aa]AB[ab];B[ba];W[aa])", good, ""},
 	} {
 		g, err := goban.Load(c.sgf)
 		if err != nil {

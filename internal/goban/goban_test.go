@@ -124,13 +124,18 @@ func TestCorpus(t *testing.T) {
 
 func TestWriteRoundTrip(t *testing.T) {
 	for _, s := range []string{
-		"(;SZ[9]PB[A \\] B\\\\]HA[2]AB[cc][gg];W[ee]C[gone];B[](;W[aa])(;W[bb]))",
+		"(;SZ[9]PB[A \\] B\\\\]RU[Japanese]KM[0.5]HA[2]AB[cc][gg];W[ee]C[gone];B[](;W[aa])(;W[bb]))",
 		"(;SZ[3];B[aa];AE[aa]AW[bb];W[cc])",
 	} {
 		a := load(t, s)
 		b := load(t, a.SGF())
 		if a.Info != b.Info || len(a.Moves) != len(b.Moves) {
 			t.Errorf("%s became %s", s, a.SGF())
+		}
+		for _, fact := range []string{"RU[Japanese]", "KM[0.5]", "HA[2]"} {
+			if strings.Contains(s, fact) && !strings.Contains(a.SGF(), fact) {
+				t.Errorf("%s was lost from %s", fact, a.SGF())
+			}
 		}
 		for n := range len(a.Moves) + 1 {
 			if x, y := board(a.At(n)), board(b.At(n)); x != y {

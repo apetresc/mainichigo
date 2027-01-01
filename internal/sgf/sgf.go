@@ -267,6 +267,8 @@ type Info struct {
 	BlackRank, WhiteRank string
 	Event, Round         string
 	Date, Place, Result  string
+	Rules, Komi          string
+	Handicap             string
 	Name, Comment        string
 }
 
@@ -278,6 +280,7 @@ func (n *Node) Info() Info {
 	return Info{
 		Black: g("PB"), White: g("PW"), BlackRank: g("BR"), WhiteRank: g("WR"),
 		Event: g("EV"), Round: g("RO"), Date: g("DT"), Place: g("PC"),
+		Rules: g("RU"), Komi: g("KM"), Handicap: g("HA"),
 		Result: g("RE"), Name: g("GN"), Comment: strings.TrimSpace(n.Get("GC")),
 	}
 }

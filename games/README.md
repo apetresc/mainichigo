@@ -2,6 +2,8 @@
 
 `queue/` holds the games picked for particular days. Any day without one gets a game from `reserve/`, chosen by date, so nothing breaks if the queue runs dry.
 
+To see your own games on your own desktop, you need none of this: put them in a folder and use a `dir` source, as `mainichigo config` shows. The queue is for a feed that others follow.
+
 ## Queue a game
 
 From the top of the repository:
@@ -15,7 +17,11 @@ go run ./cmd/curator add -day 2026-12-25 -title "A quiet one" \
 go run ./cmd/curator serve                      # preview it, queue and all
 ```
 
-This writes two files named after the day. Commit and push them to publish.
+`add` writes two files named after the day. Commit and push them to publish. Without `-day` it takes the next free one, so a loop queues a whole folder:
+
+```sh
+for game in ~/Downloads/*.sgf; do go run ./cmd/curator add "$game"; done
+```
 
 - `2026-12-25.sgf` is the record, reduced to the main line and the facts about the game. Use `-raw` to keep comments and variations, but check first that you may publish them.
 - `2026-12-25.toml` is optional, and you can write it by hand:
@@ -33,6 +39,8 @@ light = "window"
 ```
 
 Anything about the look is a suggestion: readers' own settings win. Leave it out and they get their defaults.
+
+A game that has been used before is refused. To bring one back on purpose, give `add` the `-repeat` option, or put `repeat = true` at the top of the `.toml` file.
 
 To move or drop a game, rename or delete its files.
 
