@@ -4,7 +4,7 @@ title = "Mainichigo"
 description = "One game of Go a day, to watch unfold on your desktop."
 
 # Where the site is served from, ending in a slash.
-site = "https://apetresc.github.io/mainichigo/"
+site = "https://mainichigo.lifein19x19.com/"
 
 # Where the source code lives.
 source = "https://github.com/apetresc/mainichigo"

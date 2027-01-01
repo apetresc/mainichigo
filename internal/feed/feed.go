@@ -21,9 +21,10 @@ import (
 )
 
 // DefaultURL is the curated feed that a fresh install follows.
-const DefaultURL = "https://apetresc.github.io/mainichigo/feed.xml"
+const DefaultURL = "https://mainichigo.lifein19x19.com/feed.xml"
 
-// Namespace identifies the extra elements. It is a name, not a download.
+// Namespace identifies the extra elements. It is a name, not a download, so it
+// keeps the site's first address: programs out there only know this one.
 const Namespace = "https://apetresc.github.io/mainichigo/ns/1"
 
 // DayFormat is how days are written: 2026-12-25.

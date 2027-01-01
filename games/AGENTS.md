@@ -58,7 +58,7 @@ gh pr merge --auto --squash
 ```sh
 gh pr checks --watch
 gh pr view --json state --jq .state     # MERGED
-curl -s https://apetresc.github.io/mainichigo/feed.xml | grep "<go:day>$DAY"
+curl -sL https://mainichigo.lifein19x19.com/feed.xml | grep "<go:day>$DAY"
 ```
 
 You are done when the last command finds the day, which can take five minutes.
